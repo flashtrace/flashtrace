@@ -373,6 +373,26 @@ mod tests {
     }
 
     #[test]
+    fn canonical_rev_keeps_an_all_zero_layer_as_one_zero() {
+        // given
+        // (rev, expected)
+        let cases = [
+            ("0", "0.0.0"),
+            ("000", "0.0.0"),
+            ("1.00.0", "1.0.0"),
+            ("0.0.007", "0.0.7"),
+        ];
+
+        for (rev, expected) in cases {
+            // when
+            let canonical = canonical_rev(rev);
+
+            // then
+            assert_eq!(canonical, expected, "{rev}");
+        }
+    }
+
+    #[test]
     fn canonical_id_canonicalizes_only_the_revision() {
         // given
         let id = "req:auth/login#2.4";
@@ -393,6 +413,48 @@ mod tests {
             ("3.7.0", "3.7", true),
             ("1", "1.0.0", true),
             ("3.7", "3.7.1", false),
+        ];
+
+        for (pattern, rev, expected) in cases {
+            // when
+            let matches = rev_matches(pattern, rev);
+
+            // then
+            assert_eq!(matches, expected, "{pattern} ~ {rev}");
+        }
+    }
+
+    #[test]
+    fn rev_matches_compares_layers_numerically_on_both_sides() {
+        // given
+        // (pattern, rev, expected)
+        let cases = [
+            ("02.04", "2.4.0", true),
+            ("2.4", "002.0004", true),
+            ("0", "0.0.0", true),
+            ("2.3", "2.30", false),
+            ("2.30", "2.3", false),
+            ("1.0.0", "1.0.1", false),
+        ];
+
+        for (pattern, rev, expected) in cases {
+            // when
+            let matches = rev_matches(pattern, rev);
+
+            // then
+            assert_eq!(matches, expected, "{pattern} ~ {rev}");
+        }
+    }
+
+    #[test]
+    fn numeric_layers_before_a_wildcard_compare_numerically() {
+        // given
+        // (pattern, rev, expected)
+        let cases = [
+            ("02.x", "2.4", true),
+            ("2.03.*", "2.3.9", true),
+            ("2.3.x", "2.30.1", false),
+            ("0.x", "1", false),
         ];
 
         for (pattern, rev, expected) in cases {
@@ -480,6 +542,48 @@ mod tests {
 
             // then
             assert_eq!(ordering, expected, "{left} <> {right}");
+        }
+    }
+
+    #[test]
+    fn compare_rev_ignores_leading_zeros_and_compares_numbers_not_text() {
+        // given
+        // (left, right, expected)
+        let cases = [
+            ("02", "2.0.0", Ordering::Equal),
+            ("2.010", "2.9", Ordering::Greater),
+            ("10", "9.9.9", Ordering::Greater),
+            ("0.0.1", "0", Ordering::Greater),
+            ("1.2.3", "1.2.4", Ordering::Less),
+        ];
+
+        for (left, right, expected) in cases {
+            // when
+            let ordering = compare_rev(left, right);
+
+            // then
+            assert_eq!(ordering, expected, "{left} vs {right}");
+        }
+    }
+
+    #[test]
+    fn id_matches_requires_the_same_key_and_a_matching_revision() {
+        // given
+        // (reference, id, expected)
+        let cases = [
+            ("req:auth/login#2.x", "req:auth/login#2.4.0", true),
+            ("req:auth/login#2.4", "req:auth/login#2.4.0", true),
+            ("req:auth/login#2.x", "req:auth/logout#2.4.0", false),
+            ("req:auth/login#2.x", "dsn:auth/login#2.4.0", false),
+            ("req:auth/login#3", "req:auth/login#2.4.0", false),
+        ];
+
+        for (reference, id, expected) in cases {
+            // when
+            let matches = id_matches(reference, id);
+
+            // then
+            assert_eq!(matches, expected, "{reference} ~ {id}");
         }
     }
 
