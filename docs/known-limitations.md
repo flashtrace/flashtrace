@@ -1,6 +1,6 @@
 # Known limitations
 
-- Comment detection is lexical: comment markers inside string literals are treated as comments (e.g. a `#` in a Python string, or a `//` in a JS string inside an embedded `<script>`, can define a phantom item). URL-shaped text (a scheme followed by `://`) is exempt - markers inside a URL never open a comment - which conversely means a comment opener written directly against a `scheme://`-shaped token (e.g. `note://…` with no separating whitespace) is not recognized.
+- Comment detection is lexical. Strings hide comment markers only on a single line and only in the languages listed under [Strings](code-tags.md#strings): a multi-line string (triple quotes, raw strings, heredocs, multi-line template literals) is followed on its opening line only, and in a language without a string family - shell, YAML, Perl, Tcl, LaTeX, XML/HTML/Astro markup, JSX/TSX, Less, Emacs Lisp, EDN - a marker inside a string, or inside an unquoted URL, still opens a comment and can define a phantom item. Literal forms beyond the plain ones (raw strings, C# verbatim strings, Ruby `?c`, regular-expression literals, MySQL backslash escapes) are not recognized either.
 - Tags in `.astro` files are missed in these places:
   - Comments inside `{ … }` other than the exact form `{/* … */}`, e.g. `{ /* x */ }` or `{x /* y */}`.
   - Comments between attributes, e.g. `<p /* x */ b="1">`.
