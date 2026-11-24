@@ -1,6 +1,6 @@
 Summary
-  items       375  (147 from specs, 228 from code)
-  ok          375
+  items       377  (148 from specs, 229 from code)
+  ok          377
   defective   0
 
 ok
