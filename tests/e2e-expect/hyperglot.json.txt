@@ -5730,7 +5730,7 @@
           "id": "req:hash/build-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 71,
+            "line": 70,
             "character": 1
           }
         }
@@ -5759,7 +5759,7 @@
           "id": "req:hash/brewfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 65,
+            "line": 64,
             "character": 1
           }
         }
@@ -5788,7 +5788,7 @@
           "id": "req:hash/containerfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 83,
+            "line": 82,
             "character": 1
           }
         }
@@ -5817,7 +5817,7 @@
           "id": "req:hash/dockerfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 101,
+            "line": 100,
             "character": 1
           }
         }
@@ -5846,7 +5846,7 @@
           "id": "req:hash/earthfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 107,
+            "line": 106,
             "character": 1
           }
         }
@@ -5875,36 +5875,7 @@
           "id": "req:hash/fastfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 125,
-            "character": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "impl:hash/gnumakefile-name#1",
-      "title": null,
-      "origin": "code",
-      "tags": [],
-      "location": {
-        "file": "hash/GNUmakefile",
-        "line": 2,
-        "character": 3
-      },
-      "status": "deep-covered",
-      "defective": false,
-      "deepCovered": true,
-      "needs": [],
-      "covers": [],
-      "forwardsTo": null,
-      "forwardedFrom": [],
-      "defects": [],
-      "wantedBy": [
-        {
-          "id": "req:hash/gnumakefile-name#1",
-          "location": {
-            "file": "hash/spec.md",
-            "line": 143,
+            "line": 124,
             "character": 1
           }
         }
@@ -5933,7 +5904,7 @@
           "id": "req:hash/gemfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 137,
+            "line": 136,
             "character": 1
           }
         }
@@ -5962,7 +5933,7 @@
           "id": "req:hash/makefile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 167,
+            "line": 160,
             "character": 1
           }
         }
@@ -5991,7 +5962,7 @@
           "id": "req:hash/pipfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 173,
+            "line": 166,
             "character": 1
           }
         }
@@ -6020,7 +5991,7 @@
           "id": "req:hash/podfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 185,
+            "line": 178,
             "character": 1
           }
         }
@@ -6049,7 +6020,7 @@
           "id": "req:hash/rakefile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 203,
+            "line": 196,
             "character": 1
           }
         }
@@ -6078,7 +6049,7 @@
           "id": "req:hash/tiltfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 227,
+            "line": 220,
             "character": 1
           }
         }
@@ -6107,7 +6078,7 @@
           "id": "req:hash/vagrantfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 239,
+            "line": 232,
             "character": 1
           }
         }
@@ -6136,7 +6107,7 @@
           "id": "req:hash/workspace-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 245,
+            "line": 238,
             "character": 1
           }
         }
@@ -6165,7 +6136,7 @@
           "id": "req:hash/awk#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 53,
+            "line": 52,
             "character": 1
           }
         }
@@ -6194,7 +6165,7 @@
           "id": "req:hash/bash#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 59,
+            "line": 58,
             "character": 1
           }
         }
@@ -6223,7 +6194,7 @@
           "id": "req:hash/containerfile#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 77,
+            "line": 76,
             "character": 1
           }
         }
@@ -6252,7 +6223,7 @@
           "id": "req:hash/cr#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 89,
+            "line": 88,
             "character": 1
           }
         }
@@ -6281,7 +6252,7 @@
           "id": "req:hash/dockerfile#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 95,
+            "line": 94,
             "character": 1
           }
         }
@@ -6310,7 +6281,7 @@
           "id": "req:hash/ex#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 113,
+            "line": 112,
             "character": 1
           }
         }
@@ -6339,7 +6310,7 @@
           "id": "req:hash/exs#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 119,
+            "line": 118,
             "character": 1
           }
         }
@@ -6368,7 +6339,7 @@
           "id": "req:hash/gd#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 131,
+            "line": 130,
             "character": 1
           }
         }
@@ -6397,7 +6368,7 @@
           "id": "req:hash/gql#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 149,
+            "line": 142,
             "character": 1
           }
         }
@@ -6426,7 +6397,7 @@
           "id": "req:hash/graphql#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 155,
+            "line": 148,
             "character": 1
           }
         }
@@ -6455,7 +6426,7 @@
           "id": "req:hash/justfile-name#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 161,
+            "line": 154,
             "character": 1
           }
         }
@@ -6484,7 +6455,7 @@
           "id": "req:hash/pm#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 179,
+            "line": 172,
             "character": 1
           }
         }
@@ -6513,7 +6484,7 @@
           "id": "req:hash/py#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 191,
+            "line": 184,
             "character": 1
           }
         }
@@ -6542,7 +6513,7 @@
           "id": "req:hash/r#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 197,
+            "line": 190,
             "character": 1
           }
         }
@@ -6571,7 +6542,7 @@
           "id": "req:hash/rb#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 209,
+            "line": 202,
             "character": 1
           }
         }
@@ -6600,7 +6571,7 @@
           "id": "req:hash/sh#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 215,
+            "line": 208,
             "character": 1
           }
         }
@@ -6711,12 +6682,6 @@
           "ref": "req:hash/gemfile-name#1",
           "resolvedTo": [
             "req:hash/gemfile-name#1"
-          ]
-        },
-        {
-          "ref": "req:hash/gnumakefile-name#1",
-          "resolvedTo": [
-            "req:hash/gnumakefile-name#1"
           ]
         },
         {
@@ -6867,7 +6832,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 53,
+        "line": 52,
         "character": 1
       },
       "status": "deep-covered",
@@ -6903,7 +6868,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 59,
+        "line": 58,
         "character": 1
       },
       "status": "deep-covered",
@@ -6939,7 +6904,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 65,
+        "line": 64,
         "character": 1
       },
       "status": "deep-covered",
@@ -6975,7 +6940,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 71,
+        "line": 70,
         "character": 1
       },
       "status": "deep-covered",
@@ -7011,7 +6976,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 77,
+        "line": 76,
         "character": 1
       },
       "status": "deep-covered",
@@ -7047,7 +7012,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 83,
+        "line": 82,
         "character": 1
       },
       "status": "deep-covered",
@@ -7083,7 +7048,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 89,
+        "line": 88,
         "character": 1
       },
       "status": "deep-covered",
@@ -7119,7 +7084,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 95,
+        "line": 94,
         "character": 1
       },
       "status": "deep-covered",
@@ -7155,7 +7120,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 101,
+        "line": 100,
         "character": 1
       },
       "status": "deep-covered",
@@ -7191,7 +7156,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 107,
+        "line": 106,
         "character": 1
       },
       "status": "deep-covered",
@@ -7227,7 +7192,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 113,
+        "line": 112,
         "character": 1
       },
       "status": "deep-covered",
@@ -7263,7 +7228,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 119,
+        "line": 118,
         "character": 1
       },
       "status": "deep-covered",
@@ -7299,7 +7264,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 125,
+        "line": 124,
         "character": 1
       },
       "status": "deep-covered",
@@ -7335,7 +7300,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 131,
+        "line": 130,
         "character": 1
       },
       "status": "deep-covered",
@@ -7371,7 +7336,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 137,
+        "line": 136,
         "character": 1
       },
       "status": "deep-covered",
@@ -7401,49 +7366,13 @@
       ]
     },
     {
-      "id": "req:hash/gnumakefile-name#1",
-      "title": "GNUmakefile",
-      "origin": "spec",
-      "tags": [],
-      "location": {
-        "file": "hash/spec.md",
-        "line": 143,
-        "character": 1
-      },
-      "status": "deep-covered",
-      "defective": false,
-      "deepCovered": true,
-      "needs": [
-        {
-          "ref": "impl:hash/gnumakefile-name#1",
-          "resolvedTo": [
-            "impl:hash/gnumakefile-name#1"
-          ]
-        }
-      ],
-      "covers": [],
-      "forwardsTo": null,
-      "forwardedFrom": [],
-      "defects": [],
-      "wantedBy": [
-        {
-          "id": "req:hash/grammar#1",
-          "location": {
-            "file": "hash/spec.md",
-            "line": 5,
-            "character": 1
-          }
-        }
-      ]
-    },
-    {
       "id": "req:hash/gql#1",
       "title": ".gql",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 149,
+        "line": 142,
         "character": 1
       },
       "status": "deep-covered",
@@ -7479,7 +7408,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 155,
+        "line": 148,
         "character": 1
       },
       "status": "deep-covered",
@@ -7515,7 +7444,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 161,
+        "line": 154,
         "character": 1
       },
       "status": "deep-covered",
@@ -7551,7 +7480,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 167,
+        "line": 160,
         "character": 1
       },
       "status": "deep-covered",
@@ -7587,7 +7516,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 173,
+        "line": 166,
         "character": 1
       },
       "status": "deep-covered",
@@ -7623,7 +7552,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 179,
+        "line": 172,
         "character": 1
       },
       "status": "deep-covered",
@@ -7659,7 +7588,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 185,
+        "line": 178,
         "character": 1
       },
       "status": "deep-covered",
@@ -7695,7 +7624,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 191,
+        "line": 184,
         "character": 1
       },
       "status": "deep-covered",
@@ -7731,7 +7660,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 197,
+        "line": 190,
         "character": 1
       },
       "status": "deep-covered",
@@ -7767,7 +7696,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 203,
+        "line": 196,
         "character": 1
       },
       "status": "deep-covered",
@@ -7803,7 +7732,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 209,
+        "line": 202,
         "character": 1
       },
       "status": "deep-covered",
@@ -7839,7 +7768,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 215,
+        "line": 208,
         "character": 1
       },
       "status": "deep-covered",
@@ -7875,7 +7804,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 221,
+        "line": 214,
         "character": 1
       },
       "status": "deep-covered",
@@ -7911,7 +7840,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 227,
+        "line": 220,
         "character": 1
       },
       "status": "deep-covered",
@@ -7947,7 +7876,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 233,
+        "line": 226,
         "character": 1
       },
       "status": "deep-covered",
@@ -7983,7 +7912,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 239,
+        "line": 232,
         "character": 1
       },
       "status": "deep-covered",
@@ -8019,7 +7948,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 245,
+        "line": 238,
         "character": 1
       },
       "status": "deep-covered",
@@ -8055,7 +7984,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 251,
+        "line": 244,
         "character": 1
       },
       "status": "deep-covered",
@@ -8091,7 +8020,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 257,
+        "line": 250,
         "character": 1
       },
       "status": "deep-covered",
@@ -8127,7 +8056,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 263,
+        "line": 256,
         "character": 1
       },
       "status": "deep-covered",
@@ -8179,7 +8108,7 @@
           "id": "req:hash/tcl#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 221,
+            "line": 214,
             "character": 1
           }
         }
@@ -8208,7 +8137,7 @@
           "id": "req:hash/toml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 233,
+            "line": 226,
             "character": 1
           }
         }
@@ -8237,7 +8166,7 @@
           "id": "req:hash/yaml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 251,
+            "line": 244,
             "character": 1
           }
         }
@@ -8266,7 +8195,7 @@
           "id": "req:hash/yml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 257,
+            "line": 250,
             "character": 1
           }
         }
@@ -8295,7 +8224,7 @@
           "id": "req:hash/zsh#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 263,
+            "line": 256,
             "character": 1
           }
         }
@@ -14463,10 +14392,10 @@
   ],
   "problems": [],
   "summary": {
-    "items": 412,
-    "specItems": 165,
-    "codeItems": 247,
-    "okItems": 412,
+    "items": 410,
+    "specItems": 164,
+    "codeItems": 246,
+    "okItems": 410,
     "defectiveItems": 0,
     "shallowCoveredItems": 0,
     "problems": 0
