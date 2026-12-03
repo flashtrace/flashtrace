@@ -16,7 +16,7 @@ updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     # Crates of the lockfile only, too: they end up in the binary just the same
     allow:
       - dependency-type: all
@@ -42,7 +42,7 @@ updates:
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     commit-message:
       prefix: build
     pull-request-branch-name:
@@ -52,7 +52,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     commit-message:
       prefix: ci
     pull-request-branch-name:
