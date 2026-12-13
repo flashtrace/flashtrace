@@ -324,7 +324,9 @@ jobs:
 
       - name: Add the target
         shell: bash
-        run: rustup target add ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
 
       - name: Install the musl C compiler
         if: contains(matrix.target, 'musl')
@@ -333,11 +335,15 @@ jobs:
 
       - name: Test on the target
         shell: bash
-        run: cargo test --locked --target ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo test --locked --target "$TARGET"
 
       - name: Build the release binary
         shell: bash
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --target "$TARGET"
 
       # A musl binary linked dynamically cannot start on a glibc system; see
       # the matching check in ci.yml
@@ -758,6 +764,6 @@ jobs:
           TAG: v${{ needs.bump.outputs.version }}
         run: |
           gh api --method POST \
-            "repos/${{ github.repository_owner }}/flashtrace.github.io/dispatches" \
+            "repos/$GITHUB_REPOSITORY_OWNER/flashtrace.github.io/dispatches" \
             -f event_type=flashtrace-release \
             -f "client_payload[tag]=$TAG"

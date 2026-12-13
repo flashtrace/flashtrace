@@ -94,7 +94,10 @@ jobs:
           persist-credentials: false
 
       - name: Add the target
-        run: rustup target add ${{ matrix.target }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
 
       # musl-gcc for mimalloc, the musl targets' allocator (see main.rs) and
       # their one piece of C; the release build installs it the same way
@@ -125,7 +128,10 @@ jobs:
             cargo-${{ matrix.target }}-${{ steps.runner-image.outputs.name }}-${{ hashFiles('rust-toolchain.toml') }}-
 
       - name: Test on the target
-        run: cargo test --locked --target ${{ matrix.target }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo test --locked --target "$TARGET"
 
       # pull requests only read main's caches
       - name: Save the cargo cache
@@ -181,7 +187,14 @@ jobs:
       # release build runs the same script against every released binary.
       - name: Smoke-test the npm packages with the built binary
         shell: bash
-        run: node .github/scripts/npm-smoke-test.mjs "target/${{ matrix.target }}/debug/flashtrace${{ runner.os == 'Windows' && '.exe' || '' }}"
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          binary="target/$TARGET/debug/flashtrace"
+          if [ "$RUNNER_OS" = Windows ]; then
+            binary="$binary.exe"
+          fi
+          node .github/scripts/npm-smoke-test.mjs "$binary"
 
   # The npm launcher and platform-package templates ship binaries only at
   # release time; this keeps every package packable. Installing and running
