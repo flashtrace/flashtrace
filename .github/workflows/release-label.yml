@@ -45,6 +45,7 @@ jobs:
                 echo "Release label: $label"
                 exit 0
                 ;;
+              *) ;; # any other label is irrelevant here
             esac
           done
 
