@@ -1,22 +1,29 @@
 name: Conflict label
 
 on:
-  # pull_request_target instead of pull_request so runs for PRs opened from
-  # forks receive a write-capable GITHUB_TOKEN, letting the label apply there
-  # too. This is safe only while the workflow never checks out or executes PR
-  # code - it must keep operating purely on metadata via the API. Do not add a
-  # checkout of the PR head here.
-  pull_request_target:
+  # workflow_run, not pull_request(_target): after the Release label gate ran
+  # for a PR - including one from a fork - this file runs as it is on main,
+  # with a write-capable GITHUB_TOKEN, so the label applies there too. That is
+  # safe only while this workflow never checks out, downloads or executes
+  # anything from the PR and never interpolates PR-controlled values (branch
+  # names, titles) into run scripts: it must keep operating purely on
+  # metadata via the API, with such values passed through env. Do not add a
+  # checkout or artifact download here.
+  workflow_run:
+    workflows:
+      - Release label
     types:
-      - opened
-      - reopened
-      - synchronize
+      - completed
+  # Conflicts mostly appear when main moves, not when the PR does: re-check
+  # every open PR after each push to main.
+  push:
     branches:
       - main
 
-# Only the latest state matters; drop superseded runs for the same PR.
+# Only the latest state matters; drop superseded runs for the same PR branch
+# (or main).
 concurrency:
-  group: conflict-label-${{ github.event.pull_request.number }}
+  group: conflict-label-${{ github.event.workflow_run.head_repository.full_name || 'main' }}-${{ github.event.workflow_run.head_branch || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -28,35 +35,55 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
+      # The PR's head, chosen by whoever opened the PR: it reaches the script
+      # as data through env and is never interpolated into it.
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
     steps:
       - name: Add or remove the conflict label
         run: |
           set -euo pipefail
 
-          # GitHub computes mergeability lazily: right after a push the API
-          # reports "mergeable": null while a background test merge runs.
-          # Poll until it settles.
-          # Back off exponentially: check 0, 5, 15, 30, 60 and 120 seconds
-          # after the run started, then give up.
-          mergeable=null
-          for delay in 0 5 10 15 30 60; do
-            sleep "$delay"
-            mergeable=$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')
-            if [ "$mergeable" != 'null' ]; then
-              break
-            fi
-          done
-          if [ "$mergeable" = 'null' ]; then
-            echo '::error::GitHub did not finish computing mergeability in time; re-run this workflow.'
-            exit 1
+          if [ "$GITHUB_EVENT_NAME" = 'workflow_run' ]; then
+            # The gate ran for a PR. workflow_run.pull_requests stays empty
+            # for PRs from forks, so find the open PR(s) by their head.
+            prs=$(gh api --method GET "repos/$REPO/pulls" \
+              -f state=open -f base=main -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[].number')
+          else
+            prs=$(gh pr list --repo "$REPO" --base main --state open --json number --jq '.[].number')
           fi
 
-          has_label=$(gh api "repos/$REPO/issues/$PR/labels" --jq 'any(.[]; .name == "conflict")')
-          echo "Mergeable: $mergeable, label present: $has_label"
+          unsettled_prs=''
+          for pr in $prs; do
+            # GitHub computes mergeability lazily: right after a push the API
+            # reports "mergeable": null while a background test merge runs.
+            # Poll until it settles.
+            # Back off exponentially: check 0, 5, 15, 30, 60 and 120 seconds
+            # after polling started, then give up on this PR.
+            mergeable=null
+            for delay in 0 5 10 15 30 60; do
+              sleep "$delay"
+              mergeable=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable')
+              if [ "$mergeable" != 'null' ]; then
+                break
+              fi
+            done
+            if [ "$mergeable" = 'null' ]; then
+              unsettled_prs="$unsettled_prs #$pr"
+              continue
+            fi
 
-          if [ "$mergeable" = 'false' ] && [ "$has_label" = 'false' ]; then
-            gh api --silent --method POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=conflict'
-          elif [ "$mergeable" = 'true' ] && [ "$has_label" = 'true' ]; then
-            gh api --silent --method DELETE "repos/$REPO/issues/$PR/labels/conflict"
+            has_label=$(gh api "repos/$REPO/issues/$pr/labels" --jq 'any(.[]; .name == "conflict")')
+            echo "PR #$pr - mergeable: $mergeable, label present: $has_label"
+
+            if [ "$mergeable" = 'false' ] && [ "$has_label" = 'false' ]; then
+              gh api --silent --method POST "repos/$REPO/issues/$pr/labels" -f 'labels[]=conflict'
+            elif [ "$mergeable" = 'true' ] && [ "$has_label" = 'true' ]; then
+              gh api --silent --method DELETE "repos/$REPO/issues/$pr/labels/conflict"
+            fi
+          done
+
+          if [ -n "$unsettled_prs" ]; then
+            echo "::error::GitHub did not finish computing mergeability in time for PR(s):$unsettled_prs; re-run this workflow."
+            exit 1
           fi
