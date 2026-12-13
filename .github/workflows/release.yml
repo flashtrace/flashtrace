@@ -29,13 +29,16 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   gate:
     name: Read release label of the merged PR
     runs-on: ubuntu-26.04
     permissions:
-      contents: read
-      pull-requests: read
+      contents: read # list the pull requests that contain the pushed commit
+      pull-requests: read # read the merged pull request's release label
     outputs:
       level: ${{ steps.bump.outputs.level }}
     steps:

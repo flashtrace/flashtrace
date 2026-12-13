@@ -16,6 +16,9 @@ on:
     types: [completed]
     branches: [main]
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   publish:
     name: Publish quality badges
@@ -37,7 +40,7 @@ jobs:
     # lets download-artifact reach into the completed CI run that triggered
     # this one.
     permissions:
-      actions: read
+      actions: read # download-artifact reads the triggering CI run
     steps:
       # The artifact lives on the CI run that triggered this workflow, not on
       # this run - hence the explicit run-id and token. It unpacks the two

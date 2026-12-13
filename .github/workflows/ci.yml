@@ -14,6 +14,9 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   lint:
     name: Format and lint

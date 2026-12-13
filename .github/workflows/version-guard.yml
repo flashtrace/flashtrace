@@ -5,6 +5,9 @@ on:
     branches:
       - main
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   guard:
     name: Block manual version changes
