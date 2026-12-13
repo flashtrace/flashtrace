@@ -55,6 +55,10 @@ jobs:
         with:
           client-id: ${{ vars.BADGES_APP_CLIENT_ID }}
           private-key: ${{ secrets.BADGES_APP_PRIVATE_KEY }}
+          # The Git Data API calls below write blobs, trees, commits and the
+          # ref, nothing else. The badges ruleset admits the app by identity,
+          # not by the token's permissions, so contents: write is enough.
+          permission-contents: write
 
       # Trees are content-addressed, so building the measured documents onto
       # the branch tip's tree yields the tip's own tree id when nothing
