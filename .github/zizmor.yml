@@ -1,0 +1,10 @@
+# zizmor configuration, picked up automatically by the zizmor job in ci.yml
+# and by a local `zizmor .`; see https://docs.zizmor.sh/configuration/
+rules:
+  dangerous-triggers:
+    ignore:
+      # Both are about to be replaced on another branch and are left
+      # untouched here. Each ignore names the trigger's exact line, so the
+      # replacement is audited afresh instead of inheriting the exemption.
+      - conflict-label.yml:9
+      - release-communicator.yml:10
