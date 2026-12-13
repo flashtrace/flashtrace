@@ -16,8 +16,8 @@ body:
       options:
         - label: I have searched the existing issues and this has not been requested yet.
           required: true
-        - label: This is a request for a language's comment support - I should use the "Language Support Request" template instead.
-          required: false
+        - label: This is NOT a request to support a language's comment syntax (use the "Language Support Request" template for that instead).
+          required: true
   - type: textarea
     id: problem
     attributes:
