@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# a new push to a pull request supersedes the running guard
+concurrency:
+  group: version-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 # every job declares what it needs; a job that forgets gets nothing
 permissions: {}
 
