@@ -5,7 +5,7 @@ on:
   # never check out or download PR content; PR values go through env.
   workflow_run:
     workflows:
-      - Release label
+      - Pull request changed
     types:
       - completed
   # Conflicts mostly appear when main moves: re-check all open PRs.
@@ -21,6 +21,9 @@ concurrency:
 jobs:
   sync:
     name: Sync conflict label
+    # Label changes can't cause or resolve conflicts. display_title carries
+    # the PR action (see pull-request-changed.yml).
+    if: github.event_name == 'push' || !contains(fromJSON('["labeled","unlabeled"]'), github.event.workflow_run.display_title)
     runs-on: ubuntu-26.04
     permissions:
       pull-requests: write # add/remove the label on the PR

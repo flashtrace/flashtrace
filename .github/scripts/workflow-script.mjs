@@ -8,10 +8,13 @@ const bash = process.platform === 'win32'
   ? join(process.env.ProgramFiles ?? String.raw`C:\Program Files`, 'Git', 'bin', 'bash.exe')
   : 'bash';
 
+export function readWorkflow(fileName) {
+  return readFileSync(new URL(`../workflows/${fileName}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+}
+
 // The workflow's text and its single `run: |` script, unindented.
 export function loadWorkflow(fileName) {
-  const workflow = readFileSync(new URL(`../workflows/${fileName}`, import.meta.url), 'utf8')
-    .replaceAll('\r\n', '\n');
+  const workflow = readWorkflow(fileName);
   const runBlocks = workflow.split('        run: |\n');
   if (runBlocks.length !== 2) {
     throw new Error(`${fileName}: expected one inline workflow script, found ${runBlocks.length - 1}`);
@@ -35,8 +38,17 @@ export function runScript(script, environment, prelude = '') {
 // workflow_run runs with secrets and a write token: no PR content, and PR
 // values only through env.
 export function assertMetadataOnlyWorkflowRun({ workflow, script }) {
-  assert.match(workflow, /^ {2}workflow_run:$/m);
+  assert.match(workflow, /^ {2}workflow_run:\n {4}workflows:\n {6}- Pull request changed\n/m);
   assert.doesNotMatch(workflow, /^ {2}pull_request(_target)?:$/m);
   assert.doesNotMatch(workflow, /actions\/(checkout|download-artifact)/);
   assert.doesNotMatch(script, /\$\{\{/);
+}
+
+// Fork PRs reach pull_request runs: no token rights, no PR code.
+export function assertUnprivilegedPullRequest(workflow) {
+  assert.match(workflow, /^ {2}pull_request:$/m);
+  assert.doesNotMatch(workflow, /^ {2}(pull_request_target|workflow_run):$/m);
+  assert.match(workflow, /^permissions: \{\}$/m);
+  assert.doesNotMatch(workflow, /^ +permissions:/m);
+  assert.doesNotMatch(workflow, /actions\/checkout/);
 }

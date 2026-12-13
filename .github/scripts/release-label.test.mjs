@@ -1,18 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadWorkflow, runScript } from './workflow-script.mjs';
+import { assertUnprivilegedPullRequest, loadWorkflow, runScript } from './workflow-script.mjs';
 
 const { workflow, script } = loadWorkflow('release-label.yml');
 
 const gate = (labels) => runScript(script, { LABELS: labels });
 
-// Fork PRs reach the gate: it must not write anything or touch PR code.
 test('runs on pull_request without any token rights or checkout', () => {
-  assert.match(workflow, /^ {2}pull_request:$/m);
-  assert.doesNotMatch(workflow, /^ {2}(pull_request_target|workflow_run):$/m);
-  assert.match(workflow, /^permissions: \{\}$/m);
-  assert.doesNotMatch(workflow, /^ +permissions:/m);
-  assert.doesNotMatch(workflow, /actions\/checkout/);
+  assertUnprivilegedPullRequest(workflow);
   assert.doesNotMatch(script, /\$\{\{/);
 });
 

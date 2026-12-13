@@ -1,8 +1,7 @@
 name: Release label
 
 # Merge gate for the release:* label. No token rights needed: labels come in
-# the event payload, so forks work too. Workflows that write to the PR follow
-# this one via workflow_run.
+# the event payload, so forks work too.
 on:
   pull_request:
     types:

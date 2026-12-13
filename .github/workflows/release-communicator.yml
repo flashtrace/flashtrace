@@ -6,7 +6,7 @@ on:
   # through env.
   workflow_run:
     workflows:
-      - Release label
+      - Pull request changed
     types:
       - completed
   push:

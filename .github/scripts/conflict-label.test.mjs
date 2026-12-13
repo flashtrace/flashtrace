@@ -77,3 +77,10 @@ test('fails naming the PRs whose mergeability never settled', () => {
   assert.match(result.stdout, /in time for PR\(s\): #104 #105/);
   assert.deepEqual(writes(result), []);
 });
+
+test('skips label changes, which cannot cause or resolve conflicts', () => {
+  assert.match(
+    conflictLabel.workflow,
+    /^ {4}if: github\.event_name == 'push' \|\| !contains\(fromJSON\('\["labeled","unlabeled"\]'\), github\.event\.workflow_run\.display_title\)$/m,
+  );
+});

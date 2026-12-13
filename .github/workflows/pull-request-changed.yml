@@ -1,0 +1,29 @@
+name: Pull request changed
+
+# Does nothing itself; only starts the workflows listed under
+# `workflow_run: Pull request changed`. Those run from main with a write
+# token, which pull_request runs for forks don't get.
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+    branches:
+      - main
+
+# Reaches the follow-up workflows as workflow_run.display_title. Set by
+# GitHub (opened, labeled, ...), not by the PR author.
+run-name: ${{ github.event.action }}
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Notify follow-up workflows
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Nothing to do
+        run: 'true'
