@@ -1,0 +1,52 @@
+name: Release label
+
+# The merge gate for the release:* label. It runs on plain pull_request with
+# no token rights at all: the labels arrive in the event payload, so this
+# works the same for PRs from forks. Writing back to the PR (the release
+# preview comment, the conflict label) happens in separate workflows that
+# follow this one via workflow_run, run from main, and never see PR code.
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+    branches:
+      - main
+
+permissions: {}
+
+# Only the latest state matters; drop superseded runs for the same PR.
+concurrency:
+  group: release-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Require a release label
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check for a release label
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          set -euo pipefail
+          # Label names are split on spaces below; never glob-expand them.
+          set -f
+
+          # Any release:* label passes; when several are set, the release
+          # workflow picks the highest, and release:none is the explicit
+          # opt-out.
+          for label in $LABELS; do
+            case "$label" in
+              release:major|release:minor|release:patch|release:none)
+                echo "Release label: $label"
+                exit 0
+                ;;
+            esac
+          done
+
+          echo '::error::Missing release label - add one of release:major, release:minor, release:patch, or release:none.'
+          exit 1
