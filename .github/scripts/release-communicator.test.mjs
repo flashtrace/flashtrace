@@ -30,6 +30,10 @@ gh() {
     api\ repos/example/flashtrace/commits/*/pulls*)
       printf '%s' "$TEST_MERGED_LABELS"
       ;;
+    api\ --method\ GET\ repos/example/flashtrace/pulls\ *)
+      # The open PR whose head the gate ran for; nothing for any other head.
+      case "$*" in *\ head=contributor:feature\ *) printf '104\n' ;; esac
+      ;;
     release\ list*) ;;
     pr\ list*)
       case "$*" in *--state\ open*) printf '104\n' ;; esac
@@ -56,7 +60,9 @@ function communicate(environment = {}) {
       ...process.env,
       GH_TOKEN: '',
       REPO: 'example/flashtrace',
-      EVENT_PR: '104',
+      GITHUB_EVENT_NAME: 'workflow_run',
+      HEAD_OWNER: 'contributor',
+      HEAD_BRANCH: 'feature',
       GITHUB_SHA: 'merge-commit',
       TEST_MANIFEST: '[package]\nname = "flashtrace"\nversion = "1.2.3"\n',
       TEST_MANIFEST_FAILURE: 'false',
@@ -71,20 +77,34 @@ function communicate(environment = {}) {
   return result;
 }
 
-// pull_request_target hands secrets and a write token to the run, so the
-// workflow must never fetch or execute the PR's code.
-test('never checks out or references PR code under pull_request_target', () => {
-  assert.match(workflow, /^ {2}pull_request_target:$/m);
-  assert.doesNotMatch(workflow, /actions\/checkout/);
-  assert.doesNotMatch(workflow, /github\.event\.pull_request\.head|github\.head_ref/);
+// workflow_run hands secrets and a write token to the run, so the workflow
+// must never fetch or execute the PR's code, and PR-controlled values reach
+// the script only through env, never interpolated into it.
+test('never checks out PR code or interpolates PR values under workflow_run', () => {
+  assert.match(workflow, /^ {2}workflow_run:$/m);
+  assert.doesNotMatch(workflow, /^ {2}pull_request(_target)?:$/m);
+  assert.doesNotMatch(workflow, /actions\/(checkout|download-artifact)/);
+  assert.doesNotMatch(script, /\$\{\{/);
 });
 
-test('a Rust-only main still rejects an unlabeled PR and posts its warning', () => {
+test('an unlabeled PR gets the warning comment without failing the run', () => {
   const result = communicate();
-  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /body=.*release-communicator/s);
   assert.match(result.stdout, /A release label is required/);
   assert.match(result.stdout, /Missing release label on PR\(s\): #104/);
+});
+
+test('a head without an open PR posts nothing', () => {
+  const result = communicate({ HEAD_BRANCH: 'closed-meanwhile', TEST_LABELS: 'release:minor' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /body=/);
+});
+
+test('a branch name full of shell syntax stays data', () => {
+  const result = communicate({ HEAD_BRANCH: 'feature";echo${IFS}injected;#', TEST_LABELS: 'release:minor' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /^injected$/m);
 });
 
 for (const [level, version] of [['major', '2.0.0'], ['minor', '1.3.0'], ['patch', '1.2.4']]) {
@@ -103,13 +123,13 @@ test('release:none updates the existing comment without requiring a release', ()
 });
 
 test('a push anticipates the merged release when refreshing PR previews', () => {
-  const result = communicate({ EVENT_PR: '', TEST_MERGED_LABELS: 'release:minor', TEST_LABELS: 'release:patch' });
+  const result = communicate({ GITHUB_EVENT_NAME: 'push', TEST_MERGED_LABELS: 'release:minor', TEST_LABELS: 'release:patch' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /version \*\*1\.3\.0\*\* will .* bumped to \*\*1\.3\.1\*\*/);
 });
 
 test('a push warns about unlabeled PRs without failing main', () => {
-  const result = communicate({ EVENT_PR: '' });
+  const result = communicate({ GITHUB_EVENT_NAME: 'push' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Missing release label on PR\(s\): #104/);
 });

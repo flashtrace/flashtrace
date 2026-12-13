@@ -1,28 +1,27 @@
 name: Release Communicator
 
 on:
-  # pull_request_target instead of pull_request so runs for PRs opened from
-  # forks still receive secrets (the app identity) and a write-capable
-  # GITHUB_TOKEN (the fallback), letting the comment post there too. This is
-  # safe only while the workflow never checks out or executes PR code - it
-  # must keep operating purely on metadata via the API. Do not add a checkout
-  # of the PR head here.
-  pull_request_target:
+  # workflow_run, not pull_request(_target): after the Release label gate ran
+  # for a PR - including one from a fork - this file runs as it is on main,
+  # with secrets (the app identity) and a write-capable GITHUB_TOKEN (the
+  # fallback), so the comment posts there too. That is safe only while this
+  # workflow never checks out, downloads or executes anything from the PR and
+  # never interpolates PR-controlled values (branch names, titles) into run
+  # scripts: it must keep operating purely on metadata via the API, with such
+  # values passed through env. Do not add a checkout or artifact download here.
+  workflow_run:
+    workflows:
+      - Release label
     types:
-      - opened
-      - reopened
-      - synchronize
-      - labeled
-      - unlabeled
-    branches:
-      - main
+      - completed
   push:
     branches:
       - main
 
-# Only the latest state matters; drop superseded runs for the same PR (or main).
+# Only the latest state matters; drop superseded runs for the same PR branch
+# (or main).
 concurrency:
-  group: release-communicator-${{ github.event.pull_request.number || 'main' }}
+  group: release-communicator-${{ github.event.workflow_run.head_repository.full_name || 'main' }}-${{ github.event.workflow_run.head_branch || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -59,7 +58,10 @@ jobs:
           # back to GITHUB_TOKEN and the comment posts as github-actions[bot].
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          EVENT_PR: ${{ github.event.pull_request.number }}
+          # The PR's head, chosen by whoever opened the PR: it reaches the
+          # script as data through env and is never interpolated into it.
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
 
@@ -89,7 +91,7 @@ jobs:
           }
 
           # Cargo.toml is the release workflow's version source. Read only
-          # main via the API: pull_request_target must never execute PR code.
+          # main via the API: this workflow must never execute PR code.
           # Missing/unreadable manifests must fail, not bypass label checks.
           # The version is the one in the lines "[package]", 'name =
           # "flashtrace"', 'version = "..."', in that order and adjacent -
@@ -106,8 +108,11 @@ jobs:
             exit 1
           fi
 
-          if [ -n "${EVENT_PR:-}" ]; then
-            prs=$EVENT_PR
+          if [ "$GITHUB_EVENT_NAME" = 'workflow_run' ]; then
+            # The gate ran for a PR. workflow_run.pull_requests stays empty
+            # for PRs from forks, so find the open PR(s) by their head.
+            prs=$(gh api --method GET "repos/$REPO/pulls" \
+              -f state=open -f base=main -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[].number')
           else
             # Push to main: refresh every open PR. The release workflow's
             # version bump commit carries a skip-checks trailer, so its push
@@ -175,7 +180,7 @@ jobs:
                 "$marker" \
                 "### :rocket: Release Communicator" \
                 ":warning: **A release label is required.** Add exactly one of \`release:major\`, \`release:minor\`, \`release:patch\`, or \`release:none\` to this PR." \
-                "Until one is set, this workflow fails - and to be clear: **no release will happen** when this PR merges; the version stays at **$base_version**." \
+                "Until one is set, the \`Require a release label\` check fails - and to be clear: **no release will happen** when this PR merges; the version stays at **$base_version**." \
                 "_This comment updates itself when labels, this PR, or \`main\` change._")
             fi
 
@@ -188,12 +193,9 @@ jobs:
             fi
           done
 
+          # Failing on a missing label is the Release label gate's job: this
+          # workflow's runs belong to main, not to the PR, so a red X from
+          # here would land on main's commit instead of the PR's.
           if [ -n "$unlabeled_prs" ]; then
-            echo "::error::Missing release label on PR(s):$unlabeled_prs - add one of release:major, release:minor, release:patch, or release:none."
-            # Only fail runs belonging to a PR; a push-to-main run refreshes
-            # every open PR's comment, and other PRs' missing labels must not
-            # paint a red X onto main.
-            if [ -n "${EVENT_PR:-}" ]; then
-              exit 1
-            fi
+            echo "::warning::Missing release label on PR(s):$unlabeled_prs - add one of release:major, release:minor, release:patch, or release:none."
           fi
