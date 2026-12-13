@@ -37,6 +37,32 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
 
+  # zizmor audits the workflows and the Dependabot configuration for GitHub
+  # Actions security problems and fails the job on any finding. Accepted
+  # findings are suppressed with a reason, inline or in .github/zizmor.yml.
+  # Run the same check locally with `uvx zizmor@<version below> .`.
+  zizmor:
+    name: Audit GitHub Actions with zizmor
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # checkout; the online audits only read public repositories
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # pinned, so a new zizmor release cannot fail an unchanged commit;
+          # the action verifies the wheel against its hash lock
+          version: 1.33.1
+          # report as annotations and fail the job, instead of uploading
+          # SARIF to code scanning, which needs security-events: write
+          advanced-security: false
+          annotations: true
+
   # Cargo.toml's rust-version is a promise to everyone building the crate
   # from source; clippy's incompatible_msrv only catches newer std APIs, so
   # this proves newer language features and dependency updates keep it too.
