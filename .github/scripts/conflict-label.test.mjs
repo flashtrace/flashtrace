@@ -2,12 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertMetadataOnlyWorkflowRun, loadWorkflow, runScript } from './workflow-script.mjs';
 
-// Exercise the actual inline workflow with GitHub replaced by a strict mock.
-// No credentials, checkout of PR code, or network calls are needed.
 const conflictLabel = loadWorkflow('conflict-label.yml');
 
-// PR 104 is the one the gate ran for; PR 105 is another open PR that only a
-// push to main re-checks.
+// PR 104 is the gated one; PR 105 only a push to main re-checks.
 const githubMock = String.raw`
 sleep() { :; }
 gh() {

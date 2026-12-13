@@ -1,10 +1,8 @@
 name: Release label
 
-# The merge gate for the release:* label. It runs on plain pull_request with
-# no token rights at all: the labels arrive in the event payload, so this
-# works the same for PRs from forks. Writing back to the PR (the release
-# preview comment, the conflict label) happens in separate workflows that
-# follow this one via workflow_run, run from main, and never see PR code.
+# Merge gate for the release:* label. No token rights needed: labels come in
+# the event payload, so forks work too. Workflows that write to the PR follow
+# this one via workflow_run.
 on:
   pull_request:
     types:
@@ -18,7 +16,7 @@ on:
 
 permissions: {}
 
-# Only the latest state matters; drop superseded runs for the same PR.
+# Only the latest state matters.
 concurrency:
   group: release-label-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -33,12 +31,9 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
           set -euo pipefail
-          # Label names are split on spaces below; never glob-expand them.
-          set -f
+          set -f # labels are word-split below; don't glob-expand them
 
-          # Any release:* label passes; when several are set, the release
-          # workflow picks the highest, and release:none is the explicit
-          # opt-out.
+          # Any release:* label passes; the release workflow picks the highest.
           for label in $LABELS; do
             case "$label" in
               release:major|release:minor|release:patch|release:none)

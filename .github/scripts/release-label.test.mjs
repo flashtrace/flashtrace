@@ -2,13 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWorkflow, runScript } from './workflow-script.mjs';
 
-// Exercise the actual inline gate script; it needs no GitHub access at all.
 const { workflow, script } = loadWorkflow('release-label.yml');
 
 const gate = (labels) => runScript(script, { LABELS: labels });
 
-// The gate runs on plain pull_request, so PRs from forks reach it too; it
-// must stay unable to write anything and must not touch the PR's code.
+// Fork PRs reach the gate: it must not write anything or touch PR code.
 test('runs on pull_request without any token rights or checkout', () => {
   assert.match(workflow, /^ {2}pull_request:$/m);
   assert.doesNotMatch(workflow, /^ {2}(pull_request_target|workflow_run):$/m);

@@ -20,7 +20,6 @@ gh() {
       printf '%s' "$TEST_MERGED_LABELS"
       ;;
     api\ --method\ GET\ repos/example/flashtrace/pulls\ *)
-      # The open PR whose head the gate ran for; nothing for any other head.
       case "$*" in *\ head=contributor:feature\ *) printf '104\n' ;; esac
       ;;
     release\ list*) ;;

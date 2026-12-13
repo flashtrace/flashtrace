@@ -1,27 +1,19 @@
 name: Conflict label
 
 on:
-  # workflow_run, not pull_request(_target): after the Release label gate ran
-  # for a PR - including one from a fork - this file runs as it is on main,
-  # with a write-capable GITHUB_TOKEN, so the label applies there too. That is
-  # safe only while this workflow never checks out, downloads or executes
-  # anything from the PR and never interpolates PR-controlled values (branch
-  # names, titles) into run scripts: it must keep operating purely on
-  # metadata via the API, with such values passed through env. Do not add a
-  # checkout or artifact download here.
+  # Runs from main with a write token, also for fork PRs. Metadata only:
+  # never check out or download PR content; PR values go through env.
   workflow_run:
     workflows:
       - Release label
     types:
       - completed
-  # Conflicts mostly appear when main moves, not when the PR does: re-check
-  # every open PR after each push to main.
+  # Conflicts mostly appear when main moves: re-check all open PRs.
   push:
     branches:
       - main
 
-# Only the latest state matters; drop superseded runs for the same PR branch
-# (or main).
+# Only the latest state matters.
 concurrency:
   group: conflict-label-${{ github.event.workflow_run.head_repository.full_name || 'main' }}-${{ github.event.workflow_run.head_branch || 'main' }}
   cancel-in-progress: true
@@ -35,8 +27,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
-      # The PR's head, chosen by whoever opened the PR: it reaches the script
-      # as data through env and is never interpolated into it.
+      # PR-controlled: pass as data, never interpolate into the script.
       HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
     steps:
@@ -45,8 +36,7 @@ jobs:
           set -euo pipefail
 
           if [ "$GITHUB_EVENT_NAME" = 'workflow_run' ]; then
-            # The gate ran for a PR. workflow_run.pull_requests stays empty
-            # for PRs from forks, so find the open PR(s) by their head.
+            # workflow_run.pull_requests is empty for forks; look up by head.
             prs=$(gh api --method GET "repos/$REPO/pulls" \
               -f state=open -f base=main -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[].number')
           else
@@ -55,11 +45,8 @@ jobs:
 
           unsettled_prs=''
           for pr in $prs; do
-            # GitHub computes mergeability lazily: right after a push the API
-            # reports "mergeable": null while a background test merge runs.
-            # Poll until it settles.
-            # Back off exponentially: check 0, 5, 15, 30, 60 and 120 seconds
-            # after polling started, then give up on this PR.
+            # Mergeability is computed lazily ("null" at first): poll at
+            # 0, 5, 15, 30, 60 and 120 seconds, then give up on this PR.
             mergeable=null
             for delay in 0 5 10 15 30 60; do
               sleep "$delay"

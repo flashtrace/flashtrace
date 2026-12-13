@@ -1,14 +1,9 @@
 name: Release Communicator
 
 on:
-  # workflow_run, not pull_request(_target): after the Release label gate ran
-  # for a PR - including one from a fork - this file runs as it is on main,
-  # with secrets (the app identity) and a write-capable GITHUB_TOKEN (the
-  # fallback), so the comment posts there too. That is safe only while this
-  # workflow never checks out, downloads or executes anything from the PR and
-  # never interpolates PR-controlled values (branch names, titles) into run
-  # scripts: it must keep operating purely on metadata via the API, with such
-  # values passed through env. Do not add a checkout or artifact download here.
+  # Runs from main with secrets and a write token, also for fork PRs.
+  # Metadata only: never check out or download PR content; PR values go
+  # through env.
   workflow_run:
     workflows:
       - Release label
@@ -18,8 +13,7 @@ on:
     branches:
       - main
 
-# Only the latest state matters; drop superseded runs for the same PR branch
-# (or main).
+# Only the latest state matters.
 concurrency:
   group: release-communicator-${{ github.event.workflow_run.head_repository.full_name || 'main' }}-${{ github.event.workflow_run.head_branch || 'main' }}
   cancel-in-progress: true
@@ -58,8 +52,7 @@ jobs:
           # back to GITHUB_TOKEN and the comment posts as github-actions[bot].
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          # The PR's head, chosen by whoever opened the PR: it reaches the
-          # script as data through env and is never interpolated into it.
+          # PR-controlled: pass as data, never interpolate into the script.
           HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
@@ -109,8 +102,7 @@ jobs:
           fi
 
           if [ "$GITHUB_EVENT_NAME" = 'workflow_run' ]; then
-            # The gate ran for a PR. workflow_run.pull_requests stays empty
-            # for PRs from forks, so find the open PR(s) by their head.
+            # workflow_run.pull_requests is empty for forks; look up by head.
             prs=$(gh api --method GET "repos/$REPO/pulls" \
               -f state=open -f base=main -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[].number')
           else
@@ -193,9 +185,7 @@ jobs:
             fi
           done
 
-          # Failing on a missing label is the Release label gate's job: this
-          # workflow's runs belong to main, not to the PR, so a red X from
-          # here would land on main's commit instead of the PR's.
+          # Only warn: failing is the Release label gate's job.
           if [ -n "$unlabeled_prs" ]; then
             echo "::warning::Missing release label on PR(s):$unlabeled_prs - add one of release:major, release:minor, release:patch, or release:none."
           fi
