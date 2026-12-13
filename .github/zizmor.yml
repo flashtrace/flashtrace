@@ -3,8 +3,10 @@
 rules:
   dangerous-triggers:
     ignore:
-      # Both are about to be replaced on another branch and are left
-      # untouched here. Each ignore names the trigger's exact line, so the
-      # replacement is audited afresh instead of inheriting the exemption.
+      # The two deliberate pull_request_target workflows: neither checks out
+      # nor runs PR code, both act only through the API, and the
+      # communicator signs in as its own app, limited to PR comments and
+      # read-only contents. Each ignore names the trigger's exact line, so
+      # any other workflow adding a privileged trigger still fails here.
       - conflict-label.yml:9
       - release-communicator.yml:10
