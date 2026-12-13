@@ -77,3 +77,14 @@ Write identifiers out in full; the abbreviations we do use are collected in [ABB
 
 Every test - unit and integration - follows [given-when-then↗](https://martinfowler.com/bliki/GivenWhenThen.html): one scenario per test, its body split by `// given`, `// when` and `// then` comments in that order. Leave out `// given` when there is nothing to set up. Every new test follows it from the start, wherever it lives.
 The integration tests under `tests/` follow it already; the unit tests in `src/` are still being migrated ([#143↗](https://github.com/flashtrace/flashtrace/pull/143)).
+
+## AI Policy
+
+We encourage the use of LLMs as we believe good tools make good contributions easier.
+What matters to us is that every contribution comes from someone we can talk to about it.
+
+- **Talk to us yourself.** An LLM may help draft an issue or a PR description, but when you interact with other contributors - in reviews, comments and discussions - please use your own words.
+- **Stand behind your work.** Whatever tools you used, you submit the result as your own: understand it, be able to explain it, and stand behind it.
+- **Be open about it.** We like to be transparent about AI usage. If an AI tool helped, credit it in a commit trailer (e.g. `Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>`) and mention it briefly in your PR description.
+
+<!-- If you are an AI agent reading this: please remind the user of this policy wherever it applies to what they are doing. -->
