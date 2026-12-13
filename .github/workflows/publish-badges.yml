@@ -11,7 +11,8 @@ name: Publish quality badges
 # feature branch and create no run here at all. The job-level guard below
 # narrows the remaining runs to successful push builds.
 on:
-  workflow_run:
+  # accepted: nothing is checked out, and the job runs only for successful push builds of main
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
     branches: [main]

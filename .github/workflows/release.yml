@@ -652,7 +652,8 @@ jobs:
         # installs the npm this repository was tested against, and
         # --ignore-scripts keeps this credential-bearing job from executing
         # install hooks.
-        run: npm install -g --ignore-scripts npm@11.18.0
+        # accepted: exact version, no install scripts; hash-pinning it is a release change of its own
+        run: npm install -g --ignore-scripts npm@11.18.0 # zizmor: ignore[adhoc-packages]
 
       # Each platform package receives its binary, mode restored, and
       # publishes before the main package: the launcher's optionalDependencies
