@@ -1,21 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { assertMetadataOnlyWorkflowRun, loadWorkflow, runScript } from './workflow-script.mjs';
 
 // Exercise the actual inline workflow with GitHub replaced by a strict mock.
 // No credentials, checkout of PR code, or network calls are needed.
-const workflow = readFileSync(new URL('../workflows/conflict-label.yml', import.meta.url), 'utf8')
-  .replaceAll('\r\n', '\n');
-const runBlocks = workflow.split('        run: |\n');
-if (runBlocks.length !== 2) {
-  throw new Error(`expected one inline workflow script, found ${runBlocks.length - 1}`);
-}
-const script = runBlocks[1].replace(/^ {10}/gm, '');
-const bash = process.platform === 'win32'
-  ? join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
-  : 'bash';
+const conflictLabel = loadWorkflow('conflict-label.yml');
 
 // PR 104 is the one the gate ran for; PR 105 is another open PR that only a
 // push to main re-checks.
@@ -36,37 +25,22 @@ gh() {
 `;
 
 function sync(environment = {}) {
-  const result = spawnSync(bash, ['--noprofile', '--norc', '-s'], {
-    input: githubMock + script,
-    encoding: 'utf8',
-    timeout: 20_000,
-    env: {
-      ...process.env,
-      GH_TOKEN: '',
-      REPO: 'example/flashtrace',
-      GITHUB_EVENT_NAME: 'workflow_run',
-      HEAD_OWNER: 'contributor',
-      HEAD_BRANCH: 'feature',
-      TEST_MERGEABLE: 'true',
-      TEST_HAS_LABEL: 'false',
-      ...environment,
-    },
-  });
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  return result;
+  return runScript(conflictLabel.script, {
+    GH_TOKEN: '',
+    REPO: 'example/flashtrace',
+    GITHUB_EVENT_NAME: 'workflow_run',
+    HEAD_OWNER: 'contributor',
+    HEAD_BRANCH: 'feature',
+    TEST_MERGEABLE: 'true',
+    TEST_HAS_LABEL: 'false',
+    ...environment,
+  }, githubMock);
 }
 
 const writes = (result) => result.stdout.split('\n').filter((line) => line.startsWith('write: '));
 
-// workflow_run hands a write token to the run, so the workflow must never
-// fetch or execute the PR's code, and PR-controlled values reach the script
-// only through env, never interpolated into it.
 test('never checks out PR code or interpolates PR values under workflow_run', () => {
-  assert.match(workflow, /^ {2}workflow_run:$/m);
-  assert.doesNotMatch(workflow, /^ {2}pull_request(_target)?:$/m);
-  assert.doesNotMatch(workflow, /actions\/(checkout|download-artifact)/);
-  assert.doesNotMatch(script, /\$\{\{/);
+  assertMetadataOnlyWorkflowRun(conflictLabel);
 });
 
 test('labels the gated PR when it conflicts', () => {

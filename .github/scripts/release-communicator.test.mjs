@@ -1,21 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { assertMetadataOnlyWorkflowRun, loadWorkflow, runScript } from './workflow-script.mjs';
 
 // Exercise the actual inline workflow with GitHub replaced by a strict mock.
 // No credentials, checkout of PR code, or network calls are needed.
-const workflow = readFileSync(new URL('../workflows/release-communicator.yml', import.meta.url), 'utf8')
-  .replaceAll('\r\n', '\n');
-const runBlocks = workflow.split('        run: |\n');
-if (runBlocks.length !== 2) {
-  throw new Error(`expected one inline workflow script, found ${runBlocks.length - 1}`);
-}
-const script = runBlocks[1].replace(/^ {10}/gm, '');
-const bash = process.platform === 'win32'
-  ? join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
-  : 'bash';
+const releaseCommunicator = loadWorkflow('release-communicator.yml');
 
 const githubMock = String.raw`
 gh() {
@@ -52,39 +41,24 @@ gh() {
 `;
 
 function communicate(environment = {}) {
-  const result = spawnSync(bash, ['--noprofile', '--norc', '-s'], {
-    input: githubMock + script,
-    encoding: 'utf8',
-    timeout: 20_000,
-    env: {
-      ...process.env,
-      GH_TOKEN: '',
-      REPO: 'example/flashtrace',
-      GITHUB_EVENT_NAME: 'workflow_run',
-      HEAD_OWNER: 'contributor',
-      HEAD_BRANCH: 'feature',
-      GITHUB_SHA: 'merge-commit',
-      TEST_MANIFEST: '[package]\nname = "flashtrace"\nversion = "1.2.3"\n',
-      TEST_MANIFEST_FAILURE: 'false',
-      TEST_LABELS: '',
-      TEST_MERGED_LABELS: '',
-      TEST_COMMENT_ID: '',
-      ...environment,
-    },
-  });
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  return result;
+  return runScript(releaseCommunicator.script, {
+    GH_TOKEN: '',
+    REPO: 'example/flashtrace',
+    GITHUB_EVENT_NAME: 'workflow_run',
+    HEAD_OWNER: 'contributor',
+    HEAD_BRANCH: 'feature',
+    GITHUB_SHA: 'merge-commit',
+    TEST_MANIFEST: '[package]\nname = "flashtrace"\nversion = "1.2.3"\n',
+    TEST_MANIFEST_FAILURE: 'false',
+    TEST_LABELS: '',
+    TEST_MERGED_LABELS: '',
+    TEST_COMMENT_ID: '',
+    ...environment,
+  }, githubMock);
 }
 
-// workflow_run hands secrets and a write token to the run, so the workflow
-// must never fetch or execute the PR's code, and PR-controlled values reach
-// the script only through env, never interpolated into it.
 test('never checks out PR code or interpolates PR values under workflow_run', () => {
-  assert.match(workflow, /^ {2}workflow_run:$/m);
-  assert.doesNotMatch(workflow, /^ {2}pull_request(_target)?:$/m);
-  assert.doesNotMatch(workflow, /actions\/(checkout|download-artifact)/);
-  assert.doesNotMatch(script, /\$\{\{/);
+  assertMetadataOnlyWorkflowRun(releaseCommunicator);
 });
 
 test('an unlabeled PR gets the warning comment without failing the run', () => {
