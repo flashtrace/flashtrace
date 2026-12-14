@@ -167,7 +167,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       # The test run above built target/<target>/debug/flashtrace; the smoke
       # test packs it into this runner's platform package, installs the
@@ -194,7 +194,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Parse the launcher
         run: node --check npm/flashtrace/bin/flashtrace.js
@@ -280,7 +280,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Test the CI helper scripts
         run: node --test .github/scripts/*.test.mjs

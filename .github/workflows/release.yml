@@ -388,7 +388,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       # The binary comes back out of the archive just packaged, so the smoke
       # test installs and runs the very bytes the release job publishes.
@@ -635,7 +635,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Update npm for trusted publishing
         # OIDC trusted publishing requires npm >= 11.5.1; Node's bundled npm
