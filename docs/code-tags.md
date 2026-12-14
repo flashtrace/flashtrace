@@ -35,23 +35,12 @@ In CoffeeScript a run of four or more `#` is a line comment, not a block opener,
 
 Some files carry no extension because their name already says what they are. flashtrace scans these names, matched against the whole file name in exactly the spellings their tools document:
 
-| Comment family | Tool | Spellings |
-|---|---|---|
-| C-like | Jenkins | `Jenkinsfile` |
-| Hash | Docker | `Dockerfile` |
-| Hash | Podman, Buildah | `Containerfile` |
-| Hash | Earthly | `Earthfile` |
-| Hash | make | `Makefile` `makefile` `GNUmakefile` |
-| Hash | just | `justfile` in any letter case, `.justfile` |
-| Hash | Tilt | `Tiltfile` |
-| Hash | Bazel | `BUILD` `WORKSPACE` |
-| Hash | Pipenv | `Pipfile` |
-| Hash | Vagrant | `Vagrantfile` |
-| Hash | Bundler | `Gemfile` |
-| Hash | Rake | `Rakefile` `rakefile` |
-| Hash | CocoaPods | `Podfile` |
-| Hash | Homebrew Bundle | `Brewfile` |
-| Hash | fastlane | `Fastfile` |
+| Comment family | File names, by tool |
+|---|---|
+| C-like | Jenkins: `Jenkinsfile` |
+| Hash | Docker: `Dockerfile`; Podman, Buildah: `Containerfile`; Earthly: `Earthfile`; make: `Makefile` `makefile` `GNUmakefile`; just: `justfile` (any letter case) `.justfile`; Tilt: `Tiltfile`; Bazel: `BUILD` `WORKSPACE`; Pipenv: `Pipfile`; Vagrant: `Vagrantfile`; Bundler: `Gemfile`; Rake: `Rakefile` `rakefile`; CocoaPods: `Podfile`; Homebrew Bundle: `Brewfile`; fastlane: `Fastfile` |
+
+`.justfile` is a whole file name, just's hidden variant, not an extension: `deploy.justfile` does not match.
 
 Any other spelling does not match: a different letter case (`dockerfile`, `MAKEFILE`) unless noted, or an added suffix (`Dockerfile.dev`, `Gemfile.lock`, `BUILD.bazel`). Such a file is read by its extension like any other: `Dockerfile.js` is JavaScript and `Dockerfile.md` a spec.
 
