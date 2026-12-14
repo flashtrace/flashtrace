@@ -376,12 +376,16 @@ mod tests {
     }
 
     #[test]
-    fn no_default_ignore_turns_the_default_ignores_off_and_takes_no_value() {
-        let options = run_options(&args(&["--no-default-ignore", "src"]));
+    fn no_default_ignore_turns_the_default_ignores_off() {
+        // given
+        let argv = args(&["--no-default-ignore", "src"]);
+
+        // when
+        let options = run_options(&argv);
+
+        // then
         assert!(!options.apply_default_ignores);
         assert_eq!(options.dirs, ["src"]);
-        let error = parse_args(&args(&["--no-default-ignore=1"])).unwrap_err();
-        assert_eq!(error.0, "option --no-default-ignore does not take a value");
     }
 
     #[test]
@@ -480,6 +484,10 @@ mod tests {
         let cases = [
             ("--verbose=1", "option --verbose does not take a value"),
             ("--json=pretty", "option --json does not take a value"),
+            (
+                "--no-default-ignore=1",
+                "option --no-default-ignore does not take a value",
+            ),
         ];
 
         for (argument, expected) in cases {

@@ -1076,9 +1076,8 @@ fn an_explicit_file_inside_a_dependency_directory_is_scanned() {
     assert_eq!(scanned_items(&result), ["req:dependency#1"]);
 }
 
-#[test]
-fn no_default_ignore_scans_dependency_directories_but_keeps_metadata_and_ignore_rules() {
-    let project = with_project("no-default-ignore", &[]);
+fn with_metadata_dependencies_and_an_ignored_dependency_file(name: &str) -> Project {
+    let project = with_project(name, &[]);
     write_project_file(&project, "repository/.gitignore", "ignored.md\n");
     for (path, identifier) in [
         (".git/internal.md", "metadata"),
@@ -1093,28 +1092,52 @@ fn no_default_ignore_scans_dependency_directories_but_keeps_metadata_and_ignore_
             &format!("`req:{identifier}#1`"),
         );
     }
+    project
+}
+
+#[test]
+fn no_default_ignore_scans_dependency_directories_but_keeps_metadata_and_ignore_rules() {
+    // given
+    let project = with_metadata_dependencies_and_an_ignored_dependency_file("no-default-ignore");
+
+    // when
+    let result = isolated_scan(&project, &["--json", "--no-default-ignore"]);
+
+    // then
     assert_eq!(
-        scanned_items(&isolated_scan(&project, &["--json", "--no-default-ignore"])),
+        scanned_items(&result),
         [
             "req:dependency#1",
             "req:nesteddependency#1",
             "req:visible#1"
         ]
     );
-    assert_eq!(
-        scanned_items(&isolated_scan(
-            &project,
-            &["--json", "--no-default-ignore", "node_modules"]
-        )),
-        ["req:dependency#1"]
-    );
-    assert!(
-        scanned_items(&isolated_scan(
-            &project,
-            &["--json", "--no-default-ignore", ".git"]
-        ))
-        .is_empty()
-    );
+}
+
+#[test]
+fn no_default_ignore_scans_a_dependency_directory_given_explicitly() {
+    // given
+    let project =
+        with_metadata_dependencies_and_an_ignored_dependency_file("no-default-ignore-dependency");
+
+    // when
+    let result = isolated_scan(&project, &["--json", "--no-default-ignore", "node_modules"]);
+
+    // then
+    assert_eq!(scanned_items(&result), ["req:dependency#1"]);
+}
+
+#[test]
+fn no_default_ignore_keeps_a_metadata_directory_given_explicitly_excluded() {
+    // given
+    let project =
+        with_metadata_dependencies_and_an_ignored_dependency_file("no-default-ignore-metadata");
+
+    // when
+    let result = isolated_scan(&project, &["--json", "--no-default-ignore", ".git"]);
+
+    // then
+    assert!(scanned_items(&result).is_empty());
 }
 
 fn with_local_and_global_excludes(name: &str) -> Project {
