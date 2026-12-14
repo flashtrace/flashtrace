@@ -66,20 +66,44 @@ pub fn collect_files(dirs: &[String]) -> Result<Vec<String>, UsageError> {
 }
 
 #[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod common;
+
+#[cfg(test)]
 mod tests {
+    use super::common::TempDirectory;
     use super::*;
+
+    fn project(name: &str, files: &[&str]) -> TempDirectory {
+        let project = TempDirectory::create(&format!("flashtrace-files-{name}"));
+        for file in files {
+            let file = project.path().join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "").unwrap();
+        }
+        project
+    }
+
+    // Match collected paths even when TMPDIR is relative.
+    fn project_path(project: &TempDirectory) -> PathBuf {
+        absolute_normalized(project.path()).unwrap()
+    }
+
+    fn text(path: PathBuf) -> String {
+        path.to_string_lossy().into_owned()
+    }
 
     #[test]
     fn collect_files_takes_a_single_file_verbatim() {
         // given
-        let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/basic/spec.md");
+        let project = project("single", &["spec.md", "login.ts"]);
+        let spec = text(project_path(&project).join("spec.md"));
 
         // when
-        let collected = collect_files(&[manifest.to_string()]).unwrap();
+        let collected = collect_files(std::slice::from_ref(&spec)).unwrap();
 
         // then
-        assert_eq!(collected.len(), 1);
-        assert!(collected[0].ends_with("spec.md"));
+        assert_eq!(collected, vec![spec]);
     }
 
     #[test]
@@ -102,36 +126,33 @@ mod tests {
     #[test]
     fn collect_files_filters_to_known_extensions_and_sorts_in_code_point_order() {
         // given
-        // examples/basic holds spec.md, login.ts and a README the filter drops
-        let example = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/basic");
+        // README.md is a spec like any Markdown; notes.txt is neither spec nor code
+        let project = project(
+            "filter",
+            &["spec.md", "login.ts", "README.md", "notes.txt", "Zebra.ts"],
+        );
+        let dir = project_path(&project);
 
         // when
-        let collected = collect_files(&[example.to_string()]).unwrap();
+        let collected = collect_files(&[text(dir.clone())]).unwrap();
 
         // then
-        let names: Vec<&str> = collected
-            .iter()
-            .map(|file| file.rsplit(['/', '\\']).next().unwrap())
-            .collect();
-        assert!(names.contains(&"spec.md"));
-        assert!(names.contains(&"login.ts"));
-        let mut sorted = collected.clone();
-        sorted.sort();
-        assert_eq!(collected, sorted);
+        let expected =
+            ["README.md", "Zebra.ts", "login.ts", "spec.md"].map(|file| text(dir.join(file)));
+        assert_eq!(collected, expected);
     }
 
     #[test]
     fn collected_paths_are_absolute_and_normalized() {
         // given
-        let example = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/./basic");
+        let project = project("normalize", &["nested/spec.md"]);
+        let dir = project_path(&project);
+        let unnormalized = dir.join(".").join("nested").join("..").join("nested");
 
         // when
-        let collected = collect_files(&[example.to_string()]).unwrap();
+        let collected = collect_files(&[text(unnormalized)]).unwrap();
 
         // then
-        for file in &collected {
-            assert!(Path::new(file).is_absolute(), "{file}");
-            assert!(!file.contains("/./") && !file.contains("/../"), "{file}");
-        }
+        assert_eq!(collected, vec![text(dir.join("nested").join("spec.md"))]);
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Helpers shared by the integration test suites. A directory module, so cargo
+ * Helpers shared by unit and integration tests. A directory module, so cargo
  * does not build it as a test suite of its own.
  */
 
