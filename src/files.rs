@@ -69,15 +69,23 @@ pub fn collect_files(dirs: &[String]) -> Result<Vec<String>, UsageError> {
 mod tests {
     use super::*;
 
-    // Lays out empty files under a fresh directory in the system temp folder.
-    fn project(name: &str, files: &[&str]) -> PathBuf {
+    // Empty files under a fresh temp directory, removed when the test ends.
+    struct Project(PathBuf);
+
+    impl Drop for Project {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn project(name: &str, files: &[&str]) -> Project {
         let dir =
             std::env::temp_dir().join(format!("flashtrace-files-{name}-{}", std::process::id()));
         for file in files {
             std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
             std::fs::write(dir.join(file), "").unwrap();
         }
-        dir
+        Project(dir)
     }
 
     fn text(path: PathBuf) -> String {
@@ -87,7 +95,8 @@ mod tests {
     #[test]
     fn collect_files_takes_a_single_file_verbatim() {
         // given
-        let spec = text(project("single", &["spec.md", "login.ts"]).join("spec.md"));
+        let project = project("single", &["spec.md", "login.ts"]);
+        let spec = text(project.0.join("spec.md"));
 
         // when
         let collected = collect_files(std::slice::from_ref(&spec)).unwrap();
@@ -117,7 +126,7 @@ mod tests {
     fn collect_files_filters_to_known_extensions_and_sorts_in_code_point_order() {
         // given
         // README.md is a spec like any Markdown; notes.txt is neither spec nor code
-        let dir = project(
+        let Project(dir) = &project(
             "filter",
             &["spec.md", "login.ts", "README.md", "notes.txt", "Zebra.ts"],
         );
@@ -134,7 +143,7 @@ mod tests {
     #[test]
     fn collected_paths_are_absolute_and_normalized() {
         // given
-        let dir = project("normalize", &["nested/spec.md"]);
+        let Project(dir) = &project("normalize", &["nested/spec.md"]);
         let unnormalized = dir.join(".").join("nested").join("..").join("nested");
 
         // when
