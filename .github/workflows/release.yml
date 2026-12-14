@@ -641,19 +641,12 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
         run: cargo publish --locked --no-verify
 
+      # OIDC trusted publishing requires npm >= 11.5.1, which Node 24 bundles,
+      # so this credential-bearing job installs no npm of its own.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-
-      - name: Update npm for trusted publishing
-        # OIDC trusted publishing requires npm >= 11.5.1; Node's bundled npm
-        # is older. The version is pinned rather than "latest" so a release
-        # installs the npm this repository was tested against, and
-        # --ignore-scripts keeps this credential-bearing job from executing
-        # install hooks.
-        # accepted: exact version, no install scripts; hash-pinning it is a release change of its own
-        run: npm install -g --ignore-scripts npm@11.18.0 # zizmor: ignore[adhoc-packages]
 
       # Each platform package receives its binary, mode restored, and
       # publishes before the main package: the launcher's optionalDependencies
