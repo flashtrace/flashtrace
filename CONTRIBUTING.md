@@ -67,6 +67,9 @@ gitGraph
    commit id: "auto3" tag: "v1.1.0"
 ```
 
+PRs are merged through the [Mergify↗](https://docs.mergify.com/merge-queue/) merge queue, configured in `.mergify.yml`.
+Queue a ready PR with the comment `@mergifyio queue`, or the checkbox Mergify posts on it: the queue rebases it onto main, waits for CI to pass again and then merges it with a merge commit, one PR at a time.
+
 ### Some Constraints
 
 Never bump a version manually - not in `Cargo.toml`, `Cargo.lock`, the `npm/` manifests, nor `CITATION.cff`; releases are PR-label driven per GitHub workflow and bump them all automatically (as you can see in the above mermaid diagram as well).
