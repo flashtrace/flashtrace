@@ -59,6 +59,7 @@ The only sanctioned abbreviations are listed in ABBREVIATIONS.md; use them consi
 Every test - unit and integration - follows given-when-then: one scenario per test,
 its body split by `// given`, `// when` and `// then` comments in that order.
 Leave out `// given` when there is nothing to set up; never leave out `// when` or `// then`.
+A table of cases is one scenario only when every row exercises the same rule.
 Every new test follows it from the start, wherever it lives.
 
 ## Your workflow
