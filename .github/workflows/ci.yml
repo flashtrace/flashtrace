@@ -7,6 +7,9 @@ on:
   push:
     branches:
       - main
+  # The merge queue tests each PR on top of the latest main before merging
+  # it; every check required on main has to report for the queue branch too.
+  merge_group:
 
 # a new push to a pull request cancels its running CI; pushes to main
 # keep every run, since publish-badges.yml reads each one

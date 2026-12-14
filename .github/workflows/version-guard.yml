@@ -4,6 +4,8 @@ on:
   pull_request:
     branches:
       - main
+  # A required check, so it has to report on the merge queue's branch too.
+  merge_group:
 
 jobs:
   guard:
@@ -15,8 +17,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The default checkout is the PR merge commit; depth 2 makes its
-          # first parent (the base branch tip) available for comparison.
+          # The default checkout is the PR merge commit, or in the merge queue
+          # the queue's merge commit; depth 2 makes its first parent (the
+          # base branch tip) available for comparison.
           fetch-depth: 2
 
       - name: Ensure the release-owned version fields are unchanged
