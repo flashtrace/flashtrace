@@ -69,36 +69,25 @@ pub fn collect_files(dirs: &[String]) -> Result<Vec<String>, UsageError> {
 mod tests {
     use super::*;
 
-    // A throwaway directory tree, removed again when the test ends.
-    struct Project(PathBuf);
-
-    impl Drop for Project {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn with_project(name: &str, files: &[&str]) -> Project {
-        let process_id = std::process::id();
-        let dir = std::env::temp_dir().join(format!("flashtrace-files-{name}-{process_id}"));
-        let _ = std::fs::remove_dir_all(&dir);
+    // Lays out empty files under a fresh directory in the system temp folder.
+    fn project(name: &str, files: &[&str]) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("flashtrace-files-{name}-{}", std::process::id()));
         for file in files {
-            let path = dir.join(file);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, "").unwrap();
+            std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+            std::fs::write(dir.join(file), "").unwrap();
         }
-        Project(dir)
+        dir
     }
 
-    fn path_of(project: &Project, file: &str) -> String {
-        project.0.join(file).to_string_lossy().into_owned()
+    fn text(path: PathBuf) -> String {
+        path.to_string_lossy().into_owned()
     }
 
     #[test]
     fn collect_files_takes_a_single_file_verbatim() {
         // given
-        let project = with_project("single", &["spec.md", "login.ts"]);
-        let spec = path_of(&project, "spec.md");
+        let spec = text(project("single", &["spec.md", "login.ts"]).join("spec.md"));
 
         // when
         let collected = collect_files(std::slice::from_ref(&spec)).unwrap();
@@ -127,35 +116,31 @@ mod tests {
     #[test]
     fn collect_files_filters_to_known_extensions_and_sorts_in_code_point_order() {
         // given
-        // README.md is a spec file like any other Markdown; notes.txt is
-        // neither spec nor code. Code-point order puts uppercase first.
-        let project = with_project(
+        // README.md is a spec like any Markdown; notes.txt is neither spec nor code
+        let dir = project(
             "filter",
             &["spec.md", "login.ts", "README.md", "notes.txt", "Zebra.ts"],
         );
 
         // when
-        let collected = collect_files(&[path_of(&project, "")]).unwrap();
+        let collected = collect_files(&[text(dir.clone())]).unwrap();
 
         // then
-        let expected: Vec<String> = ["README.md", "Zebra.ts", "login.ts", "spec.md"]
-            .iter()
-            .map(|file| path_of(&project, file))
-            .collect();
+        let expected =
+            ["README.md", "Zebra.ts", "login.ts", "spec.md"].map(|file| text(dir.join(file)));
         assert_eq!(collected, expected);
     }
 
     #[test]
     fn collected_paths_are_absolute_and_normalized() {
         // given
-        let project = with_project("normalize", &["nested/spec.md"]);
-        let unnormalized = path_of(&project, "./nested/../nested");
+        let dir = project("normalize", &["nested/spec.md"]);
+        let unnormalized = dir.join(".").join("nested").join("..").join("nested");
 
         // when
-        let collected = collect_files(&[unnormalized]).unwrap();
+        let collected = collect_files(&[text(unnormalized)]).unwrap();
 
         // then
-        assert_eq!(collected, vec![path_of(&project, "nested/spec.md")]);
-        assert!(Path::new(&collected[0]).is_absolute());
+        assert_eq!(collected, vec![text(dir.join("nested").join("spec.md"))]);
     }
 }
