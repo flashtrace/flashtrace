@@ -155,15 +155,50 @@ mod tests {
     }
 
     #[test]
-    fn default_ignores_can_be_turned_off_but_git_metadata_stays_excluded() {
+    fn default_ignored_directories_are_excluded_while_the_default_ignores_apply() {
         for directory in DEFAULT_IGNORED_DIRECTORIES {
-            let name = std::ffi::OsStr::new(directory);
-            assert!(is_excluded_directory(name, true), "{directory}");
-            assert!(!is_excluded_directory(name, false), "{directory}");
+            // when
+            let excluded = is_excluded_directory(std::ffi::OsStr::new(directory), true);
+
+            // then
+            assert!(excluded, "{directory}");
         }
+    }
+
+    #[test]
+    fn default_ignored_directories_are_included_when_the_default_ignores_are_off() {
+        for directory in DEFAULT_IGNORED_DIRECTORIES {
+            // when
+            let excluded = is_excluded_directory(std::ffi::OsStr::new(directory), false);
+
+            // then
+            assert!(!excluded, "{directory}");
+        }
+    }
+
+    #[test]
+    fn git_metadata_is_excluded_whether_or_not_the_default_ignores_apply() {
+        // given
         let metadata = std::ffi::OsStr::new(GIT_METADATA_DIRECTORY);
-        assert!(is_excluded_directory(metadata, true));
-        assert!(is_excluded_directory(metadata, false));
-        assert!(!is_excluded_directory(std::ffi::OsStr::new("src"), true));
+
+        for apply_default_ignores in [true, false] {
+            // when
+            let excluded = is_excluded_directory(metadata, apply_default_ignores);
+
+            // then
+            assert!(excluded, "{apply_default_ignores}");
+        }
+    }
+
+    #[test]
+    fn an_ordinary_directory_is_not_excluded() {
+        // given
+        let directory = std::ffi::OsStr::new("src");
+
+        // when
+        let excluded = is_excluded_directory(directory, true);
+
+        // then
+        assert!(!excluded);
     }
 }
