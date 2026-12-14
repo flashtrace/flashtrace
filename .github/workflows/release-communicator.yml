@@ -25,6 +25,9 @@ concurrency:
   group: release-communicator-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: true
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   communicate:
     name: Update release preview comment

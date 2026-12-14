@@ -28,6 +28,9 @@ concurrency:
   group: conflict-label-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: true
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   sync:
     name: Sync conflict label
