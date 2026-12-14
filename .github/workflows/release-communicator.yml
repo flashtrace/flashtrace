@@ -7,7 +7,8 @@ on:
   # safe only while the workflow never checks out or executes PR code - it
   # must keep operating purely on metadata via the API. Do not add a checkout
   # of the PR head here.
-  pull_request_target:
+  # accepted: no checkout, API calls only, signed in as its own app limited to PR comments and read-only contents
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types:
       - opened
       - reopened

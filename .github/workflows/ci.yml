@@ -39,7 +39,7 @@ jobs:
 
   # zizmor audits the workflows and the Dependabot configuration for GitHub
   # Actions security problems and fails the job on any finding. Accepted
-  # findings are suppressed with a reason, inline or in .github/zizmor.yml.
+  # findings are suppressed inline, on the flagged line, with a reason above it.
   # Run the same check locally with `uvx zizmor@<version below> .`.
   zizmor:
     name: Audit GitHub Actions with zizmor
