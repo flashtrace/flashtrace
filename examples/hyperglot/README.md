@@ -135,7 +135,10 @@ Adding an extension therefore means adding one file named after it to the folder
 of its grammar - a new folder when the grammar itself is new - and needing its
 tags from that folder's `spec.md`. Adding a file name means the same for a file
 named after its first spelling; further spellings of the same name share that
-file. Changing a fixture also means refreshing the
+file. The `Gemfile.lock` and `Pipfile.lock` beside their fixtures are no
+fixtures: generated once by `bundle lock` and `pipenv lock`, they are kept only
+so code scanners that require a lock file next to every manifest see one.
+Changing a fixture also means refreshing the
 end-to-end snapshots, which pin this example's report byte-for-byte:
 
 ```sh
