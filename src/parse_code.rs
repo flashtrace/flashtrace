@@ -947,6 +947,19 @@ mod tests {
         assert_eq!(items.len(), 0);
     }
 
+    // Guards #148: a tag right after `scheme://` inside a string literal must not become an item.
+    #[test]
+    fn a_scheme_adjacent_tag_inside_a_string_argument_does_not_open_a_comment() {
+        // given
+        let line = "const response = fetch(\"scheme://[invalid:url#1]\");";
+
+        // when
+        let (items, _, _) = parse("src.ts", &[line]);
+
+        // then
+        assert_eq!(items.len(), 0);
+    }
+
     #[test]
     fn a_block_closer_inside_a_url_still_closes_an_open_block_comment() {
         // given
