@@ -235,7 +235,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn windows_prefixes_are_kept_by_normalize() {
+    fn normalize_keeps_windows_prefixes() {
         // given
         // (path, expected)
         let cases = [
@@ -254,7 +254,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn windows_prefixes_are_never_crossed_by_relative_to() {
+    fn relative_to_never_crosses_windows_prefixes() {
         // given
         // (base, target, expected)
         let cases = [
