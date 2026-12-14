@@ -436,9 +436,9 @@ jobs:
   # target built and tested the release commit. It pushes the very commit
   # and tag the builds checked out, taken from the bundle, and only as a
   # fast-forward: main then always reads "... merge, release: vX.Y.Z", and
-  # that release commit is exactly the tagged, built one. The bypass of
-  # main's ruleset follows the release app, not the token's permissions, so
-  # the token carries only what the push needs.
+  # that release commit is exactly the tagged, built one. The bypass of the
+  # protect-main-branch ruleset follows the release app, not the token's
+  # permissions, so the token carries only what the push needs.
   #
   # Should main move on during the builds, nothing is pushed and the run
   # fails: re-run all jobs, and the bump releases the new tip of main.

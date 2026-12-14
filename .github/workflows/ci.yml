@@ -318,7 +318,7 @@ jobs:
           path: badges/
           retention-days: 1
 
-  # The one check the "Required CI" ruleset requires on main, so adding,
+  # The one check the "protect-main-branch" ruleset requires on main, so adding,
   # renaming or matrix-expanding a job needs no ruleset change: list it under
   # needs here instead. always() makes it report even when a needed job
   # failed; skipped jobs pass, so a job may be skipped on purpose.

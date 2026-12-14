@@ -31,10 +31,11 @@ jobs:
     # trigger (githubactions:S7631), so nothing is checked out at all. The
     # `badges` branch - an orphan branch holding nothing but the shields.io
     # endpoint documents that README.md's Quality Summary reads - is compared
-    # and updated through the Git Data API below. Its ruleset only accepts
-    # updates from the badges app, so those calls run on the app's token and
-    # GITHUB_TOKEN carries just the actions:read that lets download-artifact
-    # reach into the completed CI run that triggered this one.
+    # and updated through the Git Data API below. Its protect-badges-branch
+    # ruleset only accepts updates from the badges app, so those calls run on
+    # the app's token and GITHUB_TOKEN carries just the actions:read that
+    # lets download-artifact reach into the completed CI run that triggered
+    # this one.
     permissions:
       actions: read
     steps:
