@@ -95,23 +95,39 @@ mod tests {
     use super::*;
 
     #[test]
-    fn extension_of_is_lowercased_and_dotless() {
-        // given
-        // (file, expected)
-        let cases = [
-            ("file.ts", "ts"),
-            ("file.TS", "ts"),
-            ("archive.tar.gz", "gz"),
-            ("dir/sub/file.md", "md"),
-        ];
+    fn extension_of_drops_the_leading_dot() {
+        // when
+        let ext = extension_of("file.ts");
 
-        for (file, expected) in cases {
-            // when
-            let ext = extension_of(file);
+        // then
+        assert_eq!(ext, "ts");
+    }
 
-            // then
-            assert_eq!(ext, expected, "{file}");
-        }
+    #[test]
+    fn extension_of_lowercases_the_extension() {
+        // when
+        let ext = extension_of("file.TS");
+
+        // then
+        assert_eq!(ext, "ts");
+    }
+
+    #[test]
+    fn extension_of_takes_only_the_last_extension() {
+        // when
+        let ext = extension_of("archive.tar.gz");
+
+        // then
+        assert_eq!(ext, "gz");
+    }
+
+    #[test]
+    fn extension_of_ignores_the_directory_part() {
+        // when
+        let ext = extension_of("dir/sub/file.md");
+
+        // then
+        assert_eq!(ext, "md");
     }
 
     #[test]
