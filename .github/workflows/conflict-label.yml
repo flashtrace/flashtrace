@@ -13,10 +13,19 @@ on:
       - synchronize
     branches:
       - main
+  # A PR usually starts conflicting because main moved under it, which fires
+  # no event on the PR itself. Every push to main therefore sweeps all open
+  # PRs targeting main.
+  push:
+    branches:
+      - main
+  # Sweep all open PRs on demand, e.g. to catch up after an outage.
+  workflow_dispatch:
 
-# Only the latest state matters; drop superseded runs for the same PR.
+# Only the latest state matters; drop superseded runs for the same PR, and
+# superseded sweeps when main moves again.
 concurrency:
-  group: conflict-label-${{ github.event.pull_request.number }}
+  group: conflict-label-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: true
 
 jobs:
@@ -24,39 +33,60 @@ jobs:
     name: Sync conflict label
     runs-on: ubuntu-26.04
     permissions:
-      pull-requests: write # add/remove the label on the PR
+      pull-requests: write # list PRs and add/remove the label on them
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
+      # Empty outside pull_request_target: sweep every open PR instead.
       PR: ${{ github.event.pull_request.number }}
     steps:
       - name: Add or remove the conflict label
         run: |
           set -euo pipefail
 
-          # GitHub computes mergeability lazily: right after a push the API
-          # reports "mergeable": null while a background test merge runs.
-          # Poll until it settles.
-          # Back off exponentially: check 0, 5, 15, 30, 60 and 120 seconds
-          # after the run started, then give up.
-          mergeable=null
-          for delay in 0 5 10 15 30 60; do
-            sleep "$delay"
-            mergeable=$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')
-            if [ "$mergeable" != 'null' ]; then
-              break
-            fi
-          done
-          if [ "$mergeable" = 'null' ]; then
-            echo '::error::GitHub did not finish computing mergeability in time; re-run this workflow.'
-            exit 1
+          if [ -n "$PR" ]; then
+            prs=$PR
+          else
+            prs=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[].number')
           fi
 
-          has_label=$(gh api "repos/$REPO/issues/$PR/labels" --jq 'any(.[]; .name == "conflict")')
-          echo "Mergeable: $mergeable, label present: $has_label"
+          # GitHub computes mergeability lazily: right after a push the API
+          # reports "mergeable": null while a background test merge runs, and
+          # it only starts that test merge once someone asks. Ask for every
+          # PR first so the test merges run side by side, then poll each one.
+          for pr in $prs; do
+            gh api --silent "repos/$REPO/pulls/$pr"
+          done
 
-          if [ "$mergeable" = 'false' ] && [ "$has_label" = 'false' ]; then
-            gh api --silent --method POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=conflict'
-          elif [ "$mergeable" = 'true' ] && [ "$has_label" = 'true' ]; then
-            gh api --silent --method DELETE "repos/$REPO/issues/$PR/labels/conflict"
+          unsettled=''
+          for pr in $prs; do
+            # Back off exponentially: check 0, 5, 15, 30, 60 and 120 seconds
+            # after this PR's polling started, then give up on it.
+            mergeable=null
+            for delay in 0 5 10 15 30 60; do
+              sleep "$delay"
+              mergeable=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable')
+              if [ "$mergeable" != 'null' ]; then
+                break
+              fi
+            done
+            if [ "$mergeable" = 'null' ]; then
+              echo "::warning::PR #$pr: GitHub did not finish computing mergeability in time."
+              unsettled="$unsettled #$pr"
+              continue
+            fi
+
+            has_label=$(gh api "repos/$REPO/issues/$pr/labels" --jq 'any(.[]; .name == "conflict")')
+            echo "PR #$pr: mergeable: $mergeable, label present: $has_label"
+
+            if [ "$mergeable" = 'false' ] && [ "$has_label" = 'false' ]; then
+              gh api --silent --method POST "repos/$REPO/issues/$pr/labels" -f 'labels[]=conflict'
+            elif [ "$mergeable" = 'true' ] && [ "$has_label" = 'true' ]; then
+              gh api --silent --method DELETE "repos/$REPO/issues/$pr/labels/conflict"
+            fi
+          done
+
+          if [ -n "$unsettled" ]; then
+            echo "::error::Mergeability still unknown for:$unsettled; re-run this workflow."
+            exit 1
           fi
