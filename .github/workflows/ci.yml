@@ -14,6 +14,9 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   lint:
     name: Format and lint
@@ -23,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # rustup is preinstalled on every GitHub runner and installs the exact
       # toolchain rust-toolchain.toml pins on first use
@@ -31,6 +36,32 @@ jobs:
 
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
+
+  # zizmor audits the workflows and the Dependabot configuration for GitHub
+  # Actions security problems and fails the job on any finding. Accepted
+  # findings are suppressed inline, on the flagged line, with a reason above it.
+  # Run the same check locally with `uvx zizmor@<version below> .`.
+  zizmor:
+    name: Audit GitHub Actions with zizmor
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # checkout; the online audits only read public repositories
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # pinned, so a new zizmor release cannot fail an unchanged commit;
+          # the action verifies the wheel against its hash lock
+          version: 1.33.1
+          # fail the job on findings, shown as annotations; the default
+          # upload to code scanning never fails the job
+          advanced-security: false
+          annotations: true
 
   # Cargo.toml's rust-version is a promise to everyone building the crate
   # from source; clippy's incompatible_msrv only catches newer std APIs, so
@@ -44,6 +75,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install the toolchain Cargo.toml names
         run: |
@@ -86,9 +119,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Add the target
-        run: rustup target add ${{ matrix.target }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
 
       # musl-gcc for mimalloc, the musl targets' allocator (see main.rs) and
       # their one piece of C; the release build installs it the same way
@@ -119,7 +157,10 @@ jobs:
             cargo-${{ matrix.target }}-${{ steps.runner-image.outputs.name }}-${{ hashFiles('rust-toolchain.toml') }}-
 
       - name: Test on the target
-        run: cargo test --locked --target ${{ matrix.target }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo test --locked --target "$TARGET"
 
       # pull requests only read main's caches
       - name: Save the cargo cache
@@ -175,7 +216,14 @@ jobs:
       # release build runs the same script against every released binary.
       - name: Smoke-test the npm packages with the built binary
         shell: bash
-        run: node .github/scripts/npm-smoke-test.mjs "target/${{ matrix.target }}/debug/flashtrace${{ runner.os == 'Windows' && '.exe' || '' }}"
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          binary="target/$TARGET/debug/flashtrace"
+          if [ "$RUNNER_OS" = Windows ]; then
+            binary="$binary.exe"
+          fi
+          node .github/scripts/npm-smoke-test.mjs "$binary"
 
   # The npm launcher and platform-package templates ship binaries only at
   # release time; this keeps every package packable. Installing and running
@@ -190,6 +238,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -276,6 +326,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -11,10 +11,14 @@ name: Publish quality badges
 # feature branch and create no run here at all. The job-level guard below
 # narrows the remaining runs to successful push builds.
 on:
-  workflow_run:
+  # accepted: nothing is checked out, and the job runs only for successful push builds of main
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
     branches: [main]
+
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
 
 jobs:
   publish:
@@ -37,7 +41,7 @@ jobs:
     # lets download-artifact reach into the completed CI run that triggered
     # this one.
     permissions:
-      actions: read
+      actions: read # download-artifact reads the triggering CI run
     steps:
       # The artifact lives on the CI run that triggered this workflow, not on
       # this run - hence the explicit run-id and token. It unpacks the two
@@ -55,6 +59,10 @@ jobs:
         with:
           client-id: ${{ vars.BADGES_APP_CLIENT_ID }}
           private-key: ${{ secrets.BADGES_APP_PRIVATE_KEY }}
+          # The Git Data API calls below write blobs, trees, commits and the
+          # ref, nothing else. The badges ruleset admits the app by identity,
+          # not by the token's permissions, so contents: write is enough.
+          permission-contents: write
 
       # Trees are content-addressed, so building the measured documents onto
       # the branch tip's tree yields the tip's own tree id when nothing

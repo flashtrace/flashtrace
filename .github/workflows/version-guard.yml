@@ -5,6 +5,14 @@ on:
     branches:
       - main
 
+# a new push to a pull request supersedes the running guard
+concurrency:
+  group: version-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   guard:
     name: Block manual version changes
@@ -15,6 +23,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # The default checkout is the PR merge commit; depth 2 makes its
           # first parent (the base branch tip) available for comparison.
           fetch-depth: 2

@@ -29,13 +29,16 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
 jobs:
   gate:
     name: Read release label of the merged PR
     runs-on: ubuntu-26.04
     permissions:
-      contents: read
-      pull-requests: read
+      contents: read # list the pull requests that contain the pushed commit
+      pull-requests: read # read the merged pull request's release label
     outputs:
       level: ${{ steps.bump.outputs.level }}
     steps:
@@ -324,7 +327,9 @@ jobs:
 
       - name: Add the target
         shell: bash
-        run: rustup target add ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
 
       - name: Install the musl C compiler
         if: contains(matrix.target, 'musl')
@@ -333,11 +338,15 @@ jobs:
 
       - name: Test on the target
         shell: bash
-        run: cargo test --locked --target ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo test --locked --target "$TARGET"
 
       - name: Build the release binary
         shell: bash
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --target "$TARGET"
 
       # A musl binary linked dynamically cannot start on a glibc system; see
       # the matching check in ci.yml
@@ -632,18 +641,12 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
         run: cargo publish --locked --no-verify
 
+      # OIDC trusted publishing requires npm >= 11.5.1, which Node 24 bundles,
+      # so this credential-bearing job installs no npm of its own.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-
-      - name: Update npm for trusted publishing
-        # OIDC trusted publishing requires npm >= 11.5.1; Node's bundled npm
-        # is older. The version is pinned rather than "latest" so a release
-        # installs the npm this repository was tested against, and
-        # --ignore-scripts keeps this credential-bearing job from executing
-        # install hooks.
-        run: npm install -g --ignore-scripts npm@11.18.0
 
       # Each platform package receives its binary, mode restored, and
       # publishes before the main package: the launcher's optionalDependencies
@@ -758,6 +761,6 @@ jobs:
           TAG: v${{ needs.bump.outputs.version }}
         run: |
           gh api --method POST \
-            "repos/${{ github.repository_owner }}/flashtrace.github.io/dispatches" \
+            "repos/$GITHUB_REPOSITORY_OWNER/flashtrace.github.io/dispatches" \
             -f event_type=flashtrace-release \
             -f "client_payload[tag]=$TAG"

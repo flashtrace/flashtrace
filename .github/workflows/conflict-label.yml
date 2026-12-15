@@ -6,7 +6,8 @@ on:
   # too. This is safe only while the workflow never checks out or executes PR
   # code - it must keep operating purely on metadata via the API. Do not add a
   # checkout of the PR head here.
-  pull_request_target:
+  # accepted: no checkout, API calls only, GITHUB_TOKEN limited to pull-requests: write
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types:
       - opened
       - reopened
@@ -27,6 +28,9 @@ on:
 concurrency:
   group: conflict-label-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: true
+
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
 
 jobs:
   sync:
