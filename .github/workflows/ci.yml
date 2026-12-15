@@ -58,8 +58,8 @@ jobs:
           # pinned, so a new zizmor release cannot fail an unchanged commit;
           # the action verifies the wheel against its hash lock
           version: 1.33.1
-          # report as annotations and fail the job, instead of uploading
-          # SARIF to code scanning, which needs security-events: write
+          # fail the job on findings, shown as annotations; the default
+          # upload to code scanning never fails the job
           advanced-security: false
           annotations: true
 
