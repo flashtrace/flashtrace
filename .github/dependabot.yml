@@ -17,6 +17,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 20
     # Crates of the lockfile only, too: they end up in the binary just the same
     allow:
       - dependency-type: all
@@ -44,6 +45,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 1
     cooldown:
       default-days: 7
     commit-message:
@@ -56,6 +58,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 10
     # a week for a compromised action release to be caught before it is
     # proposed; the same reasoning as cargo's
     cooldown:
