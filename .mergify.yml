@@ -14,6 +14,8 @@ queue_rules:
       - check-success = Block manual version changes
     merge_method: merge
     update_method: rebase
+    # GitHub refuses an App's rebase of another App's PR (Dependabot's).
+    update_bot_account: MentorFilou
     batch_size: 1
 
 # Approvals survive the rebase, so only the maintainer may (re)queue.
