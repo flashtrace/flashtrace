@@ -1,7 +1,7 @@
 # Mergify merge queue: rebase each queued PR onto main, wait for CI on the
 # rebased head, then merge it with a merge commit - the semi-linear history
 # CONTRIBUTING.md describes, without rebasing and re-running checks by hand.
-# Queue a PR with the "@mergifyio queue" comment or the checkbox Mergify posts.
+# Queue an approved PR with the "@mergifyio queue" comment.
 
 merge_queue:
   # One PR at a time, tested in place on its own branch: no draft PRs, and
@@ -19,3 +19,15 @@ queue_rules:
     merge_method: merge
     update_method: rebase
     batch_size: 1
+
+# Queueing is the maintainer's go-ahead: by default anyone with write access
+# may queue, the bot account that opens the automated PRs included. Reviews
+# are not dismissed when the queue rebases, so a push after an approval
+# dequeues the PR and only the maintainer can queue it again.
+commands_restrictions:
+  queue:
+    conditions:
+      - sender = MentorFilou
+  requeue:
+    conditions:
+      - sender = MentorFilou
