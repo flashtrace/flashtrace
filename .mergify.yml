@@ -1,0 +1,26 @@
+# Merge queue: rebase onto main, rerun CI, merge with a merge commit.
+# Queue an approved PR with "@mergifyio queue".
+
+merge_queue:
+  # One PR at a time, checked in place: one release label per merge.
+  max_parallel_checks: 1
+
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base = main
+      - -draft
+      - check-success = CI result
+      - check-success = Block manual version changes
+    merge_method: merge
+    update_method: rebase
+    batch_size: 1
+
+# Approvals survive the rebase, so only the maintainer may (re)queue.
+commands_restrictions:
+  queue:
+    conditions:
+      - sender = MentorFilou
+  requeue:
+    conditions:
+      - sender = MentorFilou

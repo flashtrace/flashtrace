@@ -44,23 +44,25 @@ Try to adapt a similiar pattern for branch naming please.
 
 We are using [merging over Pull Requests (PRs)↗](https://github.blog/developer-skills/github-education/beginners-guide-to-github-merging-a-pull-request/) from feature-branches.
 Every PR is being [merged in as a commit↗](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request); we do not squash the commits nor do we rebase anything directly on top of main without a merge commit.
-A [mermaid git graph diagram↗](https://mermaid.ai/open-source/syntax/gitgraph.html) to visualize such a workflow:
+PRs are merged through the [Mergify↗](https://docs.mergify.com/merge-queue/) merge queue, configured in `.mergify.yml`.
+A PR needs the code owner's approval, and only the maintainer queues it, with the comment `@mergifyio queue`: the queue rebases it onto main, waits for CI to pass again and then merges it with a merge commit, one PR at a time.
+
+A [mermaid git graph diagram↗](https://mermaid.ai/open-source/syntax/gitgraph.html) to visualize the history this leaves on main.
+The feature branch was started before the fix, but the queue rebased it onto the latest main, so every PR branches off the tip of main and is merged straight back:
 
 ```mermaid
 gitGraph
    commit id: "auto1" tag: "v1.0.0"
-   branch feat/short-description-of-work
-   checkout feat/short-description-of-work
-   commit id: "abcdef1"
-   commit id: "abcdef2"
-   checkout main
    branch fix/short-description-of-problem
    checkout fix/short-description-of-problem
-   commit id: "abcdef3"
+   commit id: "abcdef1"
    checkout main
-   merge fix/short-description-of-problem id: "abcdef4" 
+   merge fix/short-description-of-problem id: "abcdef2"
    commit id: "auto2" tag: "v1.0.1"
+   branch feat/short-description-of-work
    checkout feat/short-description-of-work
+   commit id: "abcdef3"
+   commit id: "abcdef4"
    commit id: "abcdef5"
    checkout main
    merge feat/short-description-of-work id: "abcdef6"
