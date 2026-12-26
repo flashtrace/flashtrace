@@ -52,6 +52,7 @@ not repeated here - only what its grammar offers.
 | [css/](css/) | block only |
 | [xml/](xml/) | block only |
 | [html/](html/) | markup, plus script and style regions |
+| [astro/](astro/) | markup and expression blocks, plus frontmatter, script and style regions |
 
 ## What each fixture asserts
 
@@ -81,6 +82,11 @@ not repeated here - only what its grammar offers.
   natural-language one, so it belongs to the component files only. All four
   resolve to a single grammar, so the folder still covers every branch of the
   region resolver.
+- **Frontmatter opens once and closes at a real fence.** The Astro fixture's
+  frontmatter follows a blank line and carries a `---` inside a block comment,
+  ahead of the tag in that block, which must not close it. The `---` pair further
+  down in the markup must not open a second one: the tag-shaped text between the
+  two stays text, and the item count is what proves it.
 - **A comment-less region stays data.** The `type="application/json"` script in
   the plain documents carries tag-shaped text that must *not* be picked up.
   Nothing renders its absence - the item count is what proves it.

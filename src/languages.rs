@@ -121,6 +121,13 @@ static XML: Leaf = Leaf {
     line: &[],
     block: &[pair("<!--", "-->")],
 };
+// Astro markup: HTML comments plus an expression holding nothing but a comment.
+// The brace belongs to the opener because a bare /* is plain text in markup
+// (`accept="image/*"`).
+static ASTRO_MARKUP: Leaf = Leaf {
+    line: &[],
+    block: &[pair("<!--", "-->"), pair("{/*", "*/")],
+};
 // A comment-less grammar, for embedded content that has no comments (JSON).
 static NONE: Leaf = Leaf {
     line: &[],
@@ -213,6 +220,14 @@ pub enum RegionGrammar {
     Resolver(fn(&str) -> &'static Leaf),
 }
 
+/// where in a file a region may open
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegionStart {
+    Anywhere,
+    /// only on the first non-blank line of the file
+    FirstLine,
+}
+
 /// what a region's exit means while a comment is open inside the region
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExitInComment {
@@ -226,6 +241,7 @@ pub struct Region {
     pub enter: Regex,
     pub exit: Regex,
     pub grammar: RegionGrammar,
+    pub start: RegionStart,
     pub exit_in_comment: ExitInComment,
 }
 
@@ -241,6 +257,7 @@ fn script_region() -> Region {
         enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
         exit: Regex::new(r"(?i)</script\s*>").unwrap(),
         grammar: RegionGrammar::Resolver(script_grammar),
+        start: RegionStart::Anywhere,
         exit_in_comment: ExitInComment::EndsRegion,
     }
 }
@@ -250,7 +267,22 @@ fn style_region() -> Region {
         enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
         exit: Regex::new(r"(?i)</style\s*>").unwrap(),
         grammar: RegionGrammar::Resolver(style_grammar),
+        start: RegionStart::Anywhere,
         exit_in_comment: ExitInComment::EndsRegion,
+    }
+}
+
+// Astro's frontmatter: C-like comments between two lines starting with `---`.
+// `^` matches at the start of a line only, never at a later scan position, so
+// a `---` behind other text on its line is no fence.
+fn frontmatter_region() -> Region {
+    let fence = || Regex::new(r"^\s*---").unwrap();
+    Region {
+        enter: fence(),
+        exit: fence(),
+        grammar: RegionGrammar::Fixed(&C_LIKE),
+        start: RegionStart::FirstLine,
+        exit_in_comment: ExitInComment::Ignored,
     }
 }
 
@@ -259,6 +291,12 @@ fn style_region() -> Region {
 static HTML: LazyLock<Composite> = LazyLock::new(|| Composite {
     default: &XML,
     regions: vec![script_region(), style_region()],
+});
+
+// Astro components: HTML plus an optional frontmatter in front of the markup.
+static ASTRO: LazyLock<Composite> = LazyLock::new(|| Composite {
+    default: &ASTRO_MARKUP,
+    regions: vec![frontmatter_region(), script_region(), style_region()],
 });
 
 /// a file's comment grammar: a plain leaf, or a composite with regions
@@ -392,6 +430,8 @@ static BY_EXT: LazyLock<Vec<(&str, Grammar)>> = LazyLock::new(|| {
         html("html"),
         html("htm"),
         html("svelte"),
+        // composite: HTML markup plus frontmatter and {/* */} comments
+        ("astro", Grammar::Composite(&ASTRO)),
     ]
 });
 
