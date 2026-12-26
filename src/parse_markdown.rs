@@ -40,8 +40,11 @@ use crate::spec_items::{Entry, KEYWORDS, apply_keyword, is_keyword};
 
 static DEFINITION_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"^\s*`{}`\s*$", id_src())).unwrap());
+// ATX heading, per CommonMark with up to three leading spaces and an optional
+// closing run of `#` after whitespace. The title (group 2) is matched lazily to
+// leave that run out.
 static HEADING_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(#{1,6})\s+(\S(?:.*\S)?)\s*$").unwrap());
+    LazyLock::new(|| Regex::new(r"^ {0,3}(#{1,6})\s+(\S(?:.*?\S)??)(?:\s+#+)?\s*$").unwrap());
 // Setext heading underline: a run of only `=` (level 1) or `-` (level 2),
 // with up to three leading spaces and optional trailing whitespace per
 // CommonMark. A row carrying pipes (a table delimiter) never matches.
@@ -1084,6 +1087,74 @@ mod tests {
         assert_eq!(items[0].title.as_deref(), Some("Login | Logout"));
     }
 
+    // CommonMark: a closing run of `#` may have any length and may be followed
+    // by whitespace, but only whitespace before it makes it a closing run.
+    #[test]
+    fn an_atx_closing_sequence_is_not_part_of_the_title() {
+        for (heading, title) in [
+            ("## Title ##", "Title"),
+            ("# Title #####", "Title"),
+            ("## Title\t## \t", "Title"),
+            ("## C# ##", "C#"),
+            ("## Title ## ##", "Title ##"),
+        ] {
+            // given
+            let lines = [heading, "`req:a#1`"];
+
+            // when
+            let (items, _, _) = parse(&lines);
+
+            // then
+            assert_eq!(items[0].title.as_deref(), Some(title), "{heading:?}");
+        }
+    }
+
+    #[test]
+    fn a_hash_that_closes_no_atx_heading_stays_in_the_title() {
+        for (heading, title) in [
+            ("# C#", "C#"),
+            ("# Fix #12", "Fix #12"),
+            ("# Title ## more", "Title ## more"),
+        ] {
+            // given
+            let lines = [heading, "`req:a#1`"];
+
+            // when
+            let (items, _, _) = parse(&lines);
+
+            // then
+            assert_eq!(items[0].title.as_deref(), Some(title), "{heading:?}");
+        }
+    }
+
+    #[test]
+    fn an_atx_heading_may_be_indented_by_up_to_three_spaces() {
+        for heading in [" # Title", "  # Title", "   # Title"] {
+            // given
+            let lines = [heading, "`req:a#1`"];
+
+            // when
+            let (items, _, _) = parse(&lines);
+
+            // then
+            assert_eq!(items[0].title.as_deref(), Some("Title"), "{heading:?}");
+        }
+    }
+
+    #[test]
+    fn a_hash_line_indented_by_four_columns_is_not_a_heading() {
+        for line in ["    # Title", "\t# Title"] {
+            // given
+            let lines = [line, "`req:a#1`"];
+
+            // when
+            let (items, _, _) = parse(&lines);
+
+            // then
+            assert_eq!(items[0].title, None, "{line:?}");
+        }
+    }
+
     // Every bullet marker (-, *, +) must be accepted, and each item ID may be
     // written bare or wrapped in backticks - independently within one list.
     #[test]
@@ -1364,6 +1435,36 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].needs, ["impl:a#1"]);
         assert!(items[1].needs.is_empty());
+    }
+
+    #[test]
+    fn an_item_definition_ends_at_an_indented_atx_heading() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "Description.",
+            "   # Later heading",
+            "Needs: impl:stray#1",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["Description."]);
+        assert!(items[0].needs.is_empty());
+    }
+
+    #[test]
+    fn an_indented_atx_heading_does_not_fold_into_a_setext_title_below_it() {
+        // given
+        let lines = ["  # Chapter", "Title", "=====", "`req:a#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].title.as_deref(), Some("Title"));
     }
 
     #[test]
@@ -2031,6 +2132,28 @@ mod tests {
         assert_eq!(problems.len(), 0);
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn an_indented_pipe_bearing_heading_ends_the_table() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "Needs |",
+            "--- |",
+            "impl:a#1 |",
+            "  ## Next | chapter",
+            "`req:b#1`",
+        ];
+
+        // when
+        let (items, problems, _) = parse(&lines);
+
+        // then
+        assert_eq!(problems.len(), 0);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[1].title.as_deref(), Some("Next | chapter"));
     }
 
     // GFM degrades a table whose delimiter row has a deviating cell count to
