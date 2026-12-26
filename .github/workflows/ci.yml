@@ -92,6 +92,9 @@ jobs:
   test:
     name: Test ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
+    # the tests take minutes; a hung job would otherwise hold its runner, which
+    # may be a paid one, for the 6-hour default
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       # every target the release builds, on the runner it builds on
@@ -105,8 +108,11 @@ jobs:
             runner: ubuntu-26.04-arm
           - target: x86_64-apple-darwin
             runner: macos-26-intel
+          # The repository variable MACOS_ARM_XLARGE set to true switches this
+          # target to the paid macos-26-xlarge while standard arm64 runners are
+          # short; any other value, or none, means the standard runner
           - target: aarch64-apple-darwin
-            runner: macos-26
+            runner: ${{ vars.MACOS_ARM_XLARGE == 'true' && 'macos-26-xlarge' || 'macos-26' }}
           - target: x86_64-pc-windows-msvc
             runner: windows-2025-vs2026
           - target: aarch64-pc-windows-msvc

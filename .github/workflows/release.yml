@@ -292,8 +292,11 @@ jobs:
           # tests and the npm smoke test cannot run.
           - target: x86_64-apple-darwin
             runner: macos-26-intel
+          # The one exception to the fixed images: the repository variable
+          # MACOS_ARM_XLARGE can switch to the paid macos-26-xlarge while
+          # standard arm64 runners are short (see ci.yml).
           - target: aarch64-apple-darwin
-            runner: macos-26
+            runner: ${{ vars.MACOS_ARM_XLARGE == 'true' && 'macos-26-xlarge' || 'macos-26' }}
           - target: x86_64-pc-windows-msvc
             runner: windows-2025-vs2026
           - target: aarch64-pc-windows-msvc
