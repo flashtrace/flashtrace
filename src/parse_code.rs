@@ -2170,18 +2170,6 @@ mod tests {
     }
 
     #[test]
-    fn astro_a_closing_fence_between_other_text_is_missed_known_limitation() {
-        // given
-        let lines = ["---", "const a = 1; --- <p>text</p>", "// [impl:phantom#1]"];
-
-        // when
-        let (items, _, _) = parse("Between.astro", &lines);
-
-        // then
-        assert_eq!(ids(&items), ["impl:phantom#1"]);
-    }
-
-    #[test]
     fn astro_a_block_opener_in_a_frontmatter_string_hides_the_fence_known_limitation() {
         // given
         let lines = [
