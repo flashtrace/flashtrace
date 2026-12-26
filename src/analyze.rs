@@ -1043,6 +1043,48 @@ mod tests {
     }
 
     #[test]
+    fn every_duplicate_definition_matching_a_wildcard_need_is_wanted() {
+        // given
+        let md = ["`req:a#1`", "", "Needs: impl:a#2.x"];
+        let code = ["// [impl:a#2.4]", "// [impl:a#2.4.0]"];
+
+        // when
+        let items = run(&md, &code);
+
+        // then
+        for id in ["impl:a#2.4", "impl:a#2.4.0"] {
+            let kinds: Vec<&str> = by_id(&items, id)
+                .defects
+                .iter()
+                .map(|defect| defect.kind)
+                .collect();
+            assert_eq!(kinds, ["duplicate-id"], "{id}");
+        }
+    }
+
+    #[test]
+    fn the_excused_needs_of_a_forwarded_item_still_want_their_matches() {
+        // given
+        let md = [
+            "`req:a#1`",
+            "",
+            "Needs: impl:a#1, impl:b#2.x",
+            "",
+            "[req:a#1 --> dsn:a#1]",
+            "",
+            "`dsn:a#1`",
+        ];
+        let code = ["// [impl:a#1]", "// [impl:b#2.5]"];
+
+        // when
+        let items = run(&md, &code);
+
+        // then
+        assert!(by_id(&items, "impl:a#1").defects.is_empty());
+        assert!(by_id(&items, "impl:b#2.5").defects.is_empty());
+    }
+
+    #[test]
     fn a_defect_further_down_the_chain_breaks_deep_coverage_only() {
         // given
         let md = [
