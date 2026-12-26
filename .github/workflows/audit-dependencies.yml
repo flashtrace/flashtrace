@@ -1,0 +1,51 @@
+name: Audit dependencies
+
+# cargo-deny checks every crate in Cargo.lock against the RustSec advisory
+# database. New advisories appear without a commit here, so the check runs
+# weekly too, and on a pull request only when it changes the dependencies: an
+# advisory must not fail a pull request that has nothing to do with it.
+#
+# Do not make this a required check on main: it does not report on the pull
+# requests the paths filter skips, and those could then never merge.
+# Run the same check locally with `cargo deny check advisories`.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Cargo.lock
+      - Cargo.toml
+      - .github/workflows/audit-dependencies.yml
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+# a new push to a pull request cancels its running audit
+concurrency:
+  group: audit-dependencies-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# every job declares what it needs; a job that forgets gets nothing
+permissions: {}
+
+jobs:
+  advisories:
+    name: Audit dependencies with cargo-deny
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout only; the advisory database is public
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # the pinned action also pins the cargo-deny version it installs
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        with:
+          tool: cargo-deny
+
+      - name: Check the dependencies for known advisories
+        run: cargo deny --locked check advisories
