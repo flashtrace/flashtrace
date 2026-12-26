@@ -82,6 +82,9 @@ Tags: security
   `impl:name`, `impl#2`) whose omitted `[group/]name` and revision are taken
   from the item stating it; see [markdown-items.md](markdown-items.md).
 
+Fenced code blocks hold example text: nothing in them is read, so the example
+above defines no item.
+
 ## Tagging code
 
 Inside comments (`//`, `/* */`, `--` in SQL, `<!-- -->` in Vue):

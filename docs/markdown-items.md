@@ -54,4 +54,15 @@ An item's definition extends to the next ID line or heading. An item with an emp
 
 ## Forwarding tags
 
-A line containing nothing but a forwarding tag `[<source-id> --> <target-id>]` (optionally wrapped in backticks) redirects the source item's coverage obligation; see [Forwarding / delegation](forwarding.md). Such a line may appear anywhere - inside an item's definition it is not part of the description.
+A line containing nothing but a forwarding tag `[<source-id> --> <target-id>]` (optionally wrapped in backticks) redirects the source item's coverage obligation; see [Forwarding / delegation](forwarding.md). Such a line may appear anywhere outside a [fenced code block](#fenced-code-blocks) - inside an item's definition it is not part of the description.
+
+## Fenced code blocks
+
+The content of a fenced code block is example text, so the tracer ignores it: item definitions, headings, keywords, tables and forwarding tags in it have no effect. The examples on this page define no items, for instance.
+
+- As in CommonMark, a fence is a run of three or more backticks or tildes, indented by at most three spaces. The block ends at a run of the same character that is at least as long and has no text behind it. The text behind an opening backtick fence cannot contain a backtick, so a line like ```` ```x``` ```` is inline code and opens nothing.
+- An unclosed fence runs to the end of the document: everything below it is ignored.
+- A fenced block ends whatever a blank line would end: a description, a bullet list, a table, a setext heading's paragraph. It does not end the item's definition, so keywords may follow it. Directly under the ID it is skipped, and the description may start below it.
+- A fenced block between a heading and an ID counts as other text: the item has no title.
+
+Fences inside block quotes and list items are [not fully supported](known-limitations.md#fenced-code-in-containers).
