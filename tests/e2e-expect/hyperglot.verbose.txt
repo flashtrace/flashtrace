@@ -2,17 +2,17 @@
     wanted by req:astro/astro#1  astro/spec.md:16
 ✔ impl:astro/astro-frontmatter-block#1  astro/astro.astro:6  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-markup#1  astro/astro.astro:12  [deep-covered]
+✔ impl:astro/astro-markup#1  astro/astro.astro:11  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-expression#1  astro/astro.astro:16  [deep-covered]
+✔ impl:astro/astro-expression#1  astro/astro.astro:15  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-script-line#1  astro/astro.astro:26  [deep-covered]
+✔ impl:astro/astro-script-line#1  astro/astro.astro:25  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-script-block#1  astro/astro.astro:28  [deep-covered]
+✔ impl:astro/astro-script-block#1  astro/astro.astro:27  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-style-block#1  astro/astro.astro:35  [deep-covered]
+✔ impl:astro/astro-style-block#1  astro/astro.astro:34  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-style-scss-line#1  astro/astro.astro:41  [deep-covered]
+✔ impl:astro/astro-style-scss-line#1  astro/astro.astro:40  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
 
 ✔ req:astro/grammar#1 "Astro comment grammar"  astro/spec.md:3  [deep-covered]
@@ -22,12 +22,12 @@
 ✔ req:astro/astro#1 ".astro"  astro/spec.md:16  [deep-covered]
     needs impl:astro/astro-frontmatter-line#1  ✔ astro/astro.astro:3
     needs impl:astro/astro-frontmatter-block#1  ✔ astro/astro.astro:6
-    needs impl:astro/astro-markup#1  ✔ astro/astro.astro:12
-    needs impl:astro/astro-expression#1  ✔ astro/astro.astro:16
-    needs impl:astro/astro-script-line#1  ✔ astro/astro.astro:26
-    needs impl:astro/astro-script-block#1  ✔ astro/astro.astro:28
-    needs impl:astro/astro-style-block#1  ✔ astro/astro.astro:35
-    needs impl:astro/astro-style-scss-line#1  ✔ astro/astro.astro:41
+    needs impl:astro/astro-markup#1  ✔ astro/astro.astro:11
+    needs impl:astro/astro-expression#1  ✔ astro/astro.astro:15
+    needs impl:astro/astro-script-line#1  ✔ astro/astro.astro:25
+    needs impl:astro/astro-script-block#1  ✔ astro/astro.astro:27
+    needs impl:astro/astro-style-block#1  ✔ astro/astro.astro:34
+    needs impl:astro/astro-style-scss-line#1  ✔ astro/astro.astro:40
     wanted by req:astro/grammar#1  astro/spec.md:3
 
 ✔ impl:c-like-nested/kt-line#1  c-like-nested/kt.kt:2  [deep-covered]

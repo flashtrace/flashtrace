@@ -5,17 +5,16 @@
 ---
  * [impl:astro/astro-frontmatter-block#1]
  */
-const title = "hyperglot fixture: .astro";
 ---
 
 <!--
   [impl:astro/astro-markup#1]
 -->
-<h1>{title}</h1>
+<p>hyperglot fixture</p>
 {/*
   [impl:astro/astro-expression#1]
 */}
-<input type="file" accept="image/*" />
+<input accept="image/*" title="a bare /* opens no comment, so [impl:astro/none#1] stays text" />
 <pre>
 ---
 // not frontmatter, so [impl:astro/none#1] stays text

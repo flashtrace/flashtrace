@@ -87,6 +87,9 @@ not repeated here - only what its grammar offers.
   ahead of the tag in that block, which must not close it. The `---` pair further
   down in the markup must not open a second one: the tag-shaped text between the
   two stays text, and the item count is what proves it.
+- **A bare `/*` in markup is text.** The Astro fixture's `accept="image/*"` must
+  not open a comment, or the tag-shaped text right after it would define an item
+  the spec never needs.
 - **A comment-less region stays data.** The `type="application/json"` script in
   the plain documents carries tag-shaped text that must *not* be picked up.
   Nothing renders its absence - the item count is what proves it.

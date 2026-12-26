@@ -68,7 +68,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 12,
+        "line": 11,
         "character": 3
       },
       "status": "deep-covered",
@@ -97,7 +97,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 16,
+        "line": 15,
         "character": 3
       },
       "status": "deep-covered",
@@ -126,7 +126,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 26,
+        "line": 25,
         "character": 4
       },
       "status": "deep-covered",
@@ -155,7 +155,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 28,
+        "line": 27,
         "character": 4
       },
       "status": "deep-covered",
@@ -184,7 +184,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 35,
+        "line": 34,
         "character": 4
       },
       "status": "deep-covered",
@@ -213,7 +213,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 41,
+        "line": 40,
         "character": 4
       },
       "status": "deep-covered",
