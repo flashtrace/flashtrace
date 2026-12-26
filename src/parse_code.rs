@@ -598,19 +598,22 @@ pub fn parse_code(
 
     for (i, line) in lines.iter().enumerate() {
         let comment = comment_text(line, &mut state, grammar);
-        for m in FORWARD_RE.captures_iter(&comment) {
-            let character = character_column(line, m.get(0).unwrap().start());
-            forwards.push(make_forward(&m, 1, file, i + 1, character));
+        // every tag is bracketed, so most lines can skip the costlier regexes
+        if comment.contains('[') && comment.contains(']') {
+            for m in FORWARD_RE.captures_iter(&comment) {
+                let character = character_column(line, m.get(0).unwrap().start());
+                forwards.push(make_forward(&m, 1, file, i + 1, character));
+            }
+            collect_tags(
+                &comment,
+                line,
+                file,
+                i + 1,
+                &mut state,
+                &mut items,
+                problems,
+            );
         }
-        collect_tags(
-            &comment,
-            line,
-            file,
-            i + 1,
-            &mut state,
-            &mut items,
-            problems,
-        );
         state.on_first_non_blank_line &= line.trim().is_empty();
     }
     items
