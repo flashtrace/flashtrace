@@ -40,27 +40,12 @@ The embedded grammar follows the tag's `type`/`lang` attribute: `<script type="a
 
 ## Astro
 
-An `.astro` file is scanned like the HTML family, `<script>` and `<style>` regions included, with two additions.
+`.astro` files are scanned like the HTML family, with two additions:
 
-In markup, `{/* … */}` is a block comment alongside `<!-- … -->`. The opener is the literal `{/*`: a bare `/*` or `//` in markup is text, as in `accept="image/*"`. For other comments inside `{ … }`, see [Known limitations](known-limitations.md).
+- **Markup** also accepts `{/* … */}` as a comment, in exactly that form. A bare `/*` or `//` is text, as in `accept="image/*"`.
+- **Frontmatter** uses C-like comments (`//`, `/* … */`). It opens only if the first non-blank line of the file starts with `---`, and closes at the next `---` that starts or ends a line outside a comment. Whitespace around the `---` is ignored.
 
-An optional frontmatter in front of the markup uses C-like comments (`//`, `/* … */`):
-
-- It opens only if the first non-blank line of the file starts with `---`, optionally indented. If anything else comes first, an HTML comment included, the file has no frontmatter, and a later `---` line never opens one.
-- It closes at the next `---` that starts or ends a line, ignoring whitespace around it. A `---` inside a comment does not close it.
-
-```astro
----
-// [impl:ui/profile#1]
-const { user } = Astro.props;
----
-
-<!-- [impl:ui/header#1] -->
-<header>
-  {/* [impl:ui/avatar#1] */}
-  <img src={user.avatar} />
-</header>
-```
+See [Known limitations](known-limitations.md) for the Astro comments that are not recognized.
 
 ## URLs
 
