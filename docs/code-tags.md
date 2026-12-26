@@ -47,7 +47,7 @@ In markup, `{/* … */}` is a block comment alongside `<!-- … -->`. The opener
 An optional frontmatter in front of the markup uses C-like comments (`//`, `/* … */`):
 
 - It opens only if the first non-blank line of the file starts with `---`, optionally indented. If anything else comes first, an HTML comment included, the file has no frontmatter, and a later `---` line never opens one.
-- It closes at the next line that starts with `---`, optionally indented. A `---` inside a block comment does not close it.
+- It closes at the next `---` that starts or ends a line, ignoring whitespace around it. A `---` inside a comment does not close it.
 
 ```astro
 ---

@@ -272,14 +272,13 @@ fn style_region() -> Region {
     }
 }
 
-// Astro's frontmatter: C-like comments between two lines starting with `---`.
-// `^` matches at the start of a line only, never at a later scan position, so
-// a `---` behind other text on its line is no fence.
+// Astro's frontmatter: C-like comments between two `---` fences. The closing one
+// starts or ends its line. Astro also accepts it between other text, but there
+// it cannot be told from a `---` inside a string (`split('---')`).
 fn frontmatter_region() -> Region {
-    let fence = || Regex::new(r"^\s*---").unwrap();
     Region {
-        enter: fence(),
-        exit: fence(),
+        enter: Regex::new(r"^\s*---").unwrap(),
+        exit: Regex::new(r"^\s*---|---\s*$").unwrap(),
         grammar: RegionGrammar::Fixed(&C_LIKE),
         start: RegionStart::FirstLine,
         exit_in_comment: ExitInComment::Ignored,

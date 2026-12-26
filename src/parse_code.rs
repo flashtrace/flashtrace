@@ -2108,12 +2108,69 @@ mod tests {
     }
 
     #[test]
-    fn astro_a_closing_fence_behind_code_is_missed_known_limitation() {
+    fn astro_a_fence_at_the_end_of_a_line_closes_the_frontmatter() {
         // given
-        let lines = ["---", "const a = 1; ---", "// [impl:phantom#1]"];
+        let closing_lines = ["const a = 1; ---", "const a = 1; --- \t", "/* note */ ---"];
+
+        for closing_line in closing_lines {
+            let lines = [
+                "---",
+                closing_line,
+                "// [impl:phantom#1]",
+                "<!-- [impl:ui/markup#1] -->",
+            ];
+
+            // when
+            let (items, _, _) = parse("Inline.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/markup#1"], "{closing_line}");
+        }
+    }
+
+    #[test]
+    fn astro_frontmatter_may_open_and_close_on_one_line() {
+        // given
+        let first_lines = ["--- const a = 1; ---", "--- ---", "------"];
+
+        for first_line in first_lines {
+            let lines = [
+                first_line,
+                "// [impl:phantom#1]",
+                "<!-- [impl:ui/markup#1] -->",
+            ];
+
+            // when
+            let (items, _, _) = parse("OneLine.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/markup#1"], "{first_line}");
+        }
+    }
+
+    #[test]
+    fn astro_dashes_in_a_line_comment_or_string_do_not_close_the_frontmatter() {
+        // given
+        let inner_lines = ["// note ---", "const parts = text.split('---');"];
+
+        for inner_line in inner_lines {
+            let lines = ["---", inner_line, "// [impl:ui/setup#1]", "---"];
+
+            // when
+            let (items, _, _) = parse("Inner.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/setup#1"], "{inner_line}");
+        }
+    }
+
+    #[test]
+    fn astro_a_closing_fence_between_other_text_is_missed_known_limitation() {
+        // given
+        let lines = ["---", "const a = 1; --- <p>text</p>", "// [impl:phantom#1]"];
 
         // when
-        let (items, _, _) = parse("Inline.astro", &lines);
+        let (items, _, _) = parse("Between.astro", &lines);
 
         // then
         assert_eq!(ids(&items), ["impl:phantom#1"]);
