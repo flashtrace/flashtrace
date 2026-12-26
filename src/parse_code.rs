@@ -30,7 +30,10 @@ use crate::ids::{
     Forward, Item, Origin, canonical_id, forward_src, id_src, make_forward, make_id, new_item,
     ref_src, resolve_ref,
 };
-use crate::languages::{C_LIKE, Composite, Grammar, Leaf, Region, RegionGrammar, grammar_for};
+use crate::languages::{
+    C_LIKE, Composite, Grammar, Leaf, Region, RegionEnterOn, RegionExitInComment, RegionGrammar,
+    grammar_for,
+};
 use crate::location::Location;
 use crate::paths::extension_of;
 
@@ -120,6 +123,7 @@ struct OpenBlock {
 #[derive(Clone, Copy)]
 struct ActiveRegion {
     exit: &'static Regex,
+    exit_in_comment: RegionExitInComment,
     grammar: &'static Leaf,
 }
 
@@ -131,6 +135,7 @@ struct ScanState {
     by_id: HashMap<String, usize>,
     block: Option<OpenBlock>,
     region: Option<ActiveRegion>,
+    on_first_non_blank_line: bool,
 }
 
 // leaf grammar (line markers + block pairs) active at the current position:
@@ -182,6 +187,9 @@ fn region_events(
     }
     let mut events = Vec::new();
     for region in &composite.regions {
+        if region.enter_on == RegionEnterOn::FirstNonBlankLine && !state.on_first_non_blank_line {
+            continue;
+        }
         if let Some(m) = region.enter.find_at(line, pos) {
             // the region's grammar may be a resolver picking the leaf from
             // the opening tag
@@ -194,6 +202,7 @@ fn region_events(
                 len: m.len(),
                 kind: EventKind::Enter(ActiveRegion {
                     exit: region_exit_regex(region),
+                    exit_in_comment: region.exit_in_comment,
                     grammar: leaf,
                 }),
             });
@@ -331,9 +340,19 @@ fn read_block_rest(
     )
 }
 
-// the region's exit match at or after pos on this line, or None
-fn region_exit_at(line: &str, pos: usize, region: &ActiveRegion) -> Option<(usize, usize)> {
-    region.exit.find_at(line, pos).map(|m| (m.start(), m.len()))
+// the exit at or after pos on this line that would cut off a comment, or None:
+// a region that ignores its exit inside comments never has one
+fn region_exit_in_comment_at(
+    line: &str,
+    pos: usize,
+    region: &ActiveRegion,
+) -> Option<(usize, usize)> {
+    match region.exit_in_comment {
+        RegionExitInComment::EndsRegion => {
+            region.exit.find_at(line, pos).map(|m| (m.start(), m.len()))
+        }
+        RegionExitInComment::Ignored => None,
+    }
 }
 
 // advance over an open block comment, capped at the region exit if one is
@@ -400,9 +419,11 @@ fn consume_line(
 // state.block carries an open block comment (its open/close tokens and
 // nesting depth) across lines; state.region carries the active composite
 // region across lines. A region *enter* is only recognized outside comments
-// (so `<!-- <script> -->` never opens a script region), but a region *exit*
-// is a hard boundary that ends the region even mid-comment, the way a browser
-// terminates a raw-text element at the first `</script>`.
+// (so `<!-- <script> -->` never opens a script region). What a region *exit*
+// does mid-comment is up to the region (RegionExitInComment): `</script>` is a
+// hard boundary that ends the region, the way a browser terminates a raw-text
+// element at the first closing tag, while a `---` in a frontmatter comment is
+// comment text.
 fn comment_text(line: &str, state: &mut ScanState, grammar: Grammar) -> String {
     let spans = url_spans(line);
     let mut buffer = vec![b' '; line.len()];
@@ -412,7 +433,7 @@ fn comment_text(line: &str, state: &mut ScanState, grammar: Grammar) -> String {
     let mut pos = 0;
     while pos < line.len() {
         let exit = match &state.region {
-            Some(region) => region_exit_at(line, pos, region),
+            Some(region) => region_exit_in_comment_at(line, pos, region),
             None => None,
         };
 
@@ -572,6 +593,7 @@ pub fn parse_code(
         by_id: HashMap::new(),
         block: None,
         region: None,
+        on_first_non_blank_line: true,
     };
 
     for (i, line) in lines.iter().enumerate() {
@@ -589,6 +611,7 @@ pub fn parse_code(
             &mut items,
             problems,
         );
+        state.on_first_non_blank_line &= line.trim().is_empty();
     }
     items
 }
@@ -1908,6 +1931,348 @@ mod tests {
 
         // then
         assert_eq!(items.len(), 0);
+    }
+
+    // Astro: an optional frontmatter in front of HTML-like markup
+
+    #[test]
+    fn astro_scans_every_region_of_a_component() {
+        // given
+        let lines = [
+            "---",
+            "// [impl:auth/session#1]",
+            "const session = await getSession(Astro.cookies);",
+            "/* [impl:auth/user#1] */",
+            "const user = session?.user;",
+            "---",
+            "",
+            "<!-- [impl:ui/header#1] -->",
+            "<header>",
+            "  {/* [impl:ui/profile#1] */}",
+            "  {user && <span>{user.name}</span>}",
+            "</header>",
+            "<script>",
+            "  // [impl:ui/logout#1]",
+            "  /* [impl:ui/logout-block#1] */",
+            "</script>",
+            "<style>",
+            "  /* [impl:ui/header-styles#1] */",
+            "  // [impl:phantom#1]",
+            "</style>",
+            "<style lang=\"scss\">",
+            "  // [impl:ui/header-scss#1]",
+            "</style>",
+        ];
+
+        // when
+        let (items, problems, _) = parse("Header.astro", &lines);
+
+        // then
+        assert_eq!(problems.len(), 0);
+        let found: Vec<(&str, usize, usize)> = items
+            .iter()
+            .map(|item| {
+                let location = &item.location;
+                (item.id.as_str(), location.line, location.character)
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("impl:auth/session#1", 2, 4),
+                ("impl:auth/user#1", 4, 4),
+                ("impl:ui/header#1", 8, 6),
+                ("impl:ui/profile#1", 10, 7),
+                ("impl:ui/logout#1", 14, 6),
+                ("impl:ui/logout-block#1", 15, 6),
+                ("impl:ui/header-styles#1", 18, 6),
+                ("impl:ui/header-scss#1", 22, 6),
+            ]
+        );
+    }
+
+    #[test]
+    fn astro_without_frontmatter_is_scanned_as_markup() {
+        // given
+        let lines = [
+            "<p>// [impl:phantom#1]</p>",
+            "<!-- [impl:ui/markup#1] -->",
+            "{/* [impl:ui/expression#1] */}",
+        ];
+
+        // when
+        let (items, _, _) = parse("Plain.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/markup#1", "impl:ui/expression#1"]);
+    }
+
+    #[test]
+    fn astro_frontmatter_may_follow_blank_lines_and_indent_its_fences() {
+        // given
+        let lines = [
+            "",
+            " \t",
+            "  ---",
+            "// [impl:ui/setup#1]",
+            "\t---",
+            "// [impl:phantom#1]",
+        ];
+
+        // when
+        let (items, _, _) = parse("Indented.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/setup#1"]);
+    }
+
+    #[test]
+    fn astro_text_behind_a_fence_belongs_to_the_region_the_fence_starts() {
+        // given
+        let lines = [
+            "--- // [impl:ui/setup#1]",
+            "--- // [impl:phantom#1] <!-- [impl:ui/markup#1] -->",
+        ];
+
+        // when
+        let (items, _, _) = parse("Fences.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/setup#1", "impl:ui/markup#1"]);
+    }
+
+    #[test]
+    fn astro_content_before_the_fence_rules_out_frontmatter() {
+        // given
+        let first_lines = ["<!-- note -->", "<p>text</p>", "text ---", "{/* note */}"];
+
+        for first_line in first_lines {
+            let lines = [first_line, "---", "// [impl:phantom#1]", "---"];
+
+            // when
+            let (items, _, _) = parse("Late.astro", &lines);
+
+            // then
+            assert_eq!(items.len(), 0, "{first_line}");
+        }
+    }
+
+    #[test]
+    fn astro_a_fence_inside_a_block_comment_does_not_close_the_frontmatter() {
+        // given
+        let lines = [
+            "---",
+            "/*",
+            "---",
+            "[impl:ui/inside#1]",
+            "*/",
+            "// [impl:ui/after#1]",
+            "---",
+            "// [impl:phantom#1]",
+        ];
+
+        // when
+        let (items, _, _) = parse("Commented.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/inside#1", "impl:ui/after#1"]);
+    }
+
+    #[test]
+    fn astro_a_fence_line_that_ends_a_block_comment_does_not_close_the_frontmatter() {
+        // given
+        let lines = ["---", "/* note", "--- */", "// [impl:ui/after#1]", "---"];
+
+        // when
+        let (items, _, _) = parse("Commented.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/after#1"]);
+    }
+
+    #[test]
+    fn astro_a_later_dash_line_in_the_template_does_not_open_frontmatter() {
+        // given
+        let lines = [
+            "---",
+            "const title = 'x';",
+            "---",
+            "<pre>",
+            "---",
+            "// [impl:phantom#1]",
+            "---",
+            "</pre>",
+            "<!-- [impl:ui/markup#1] -->",
+        ];
+
+        // when
+        let (items, _, _) = parse("Dashes.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/markup#1"]);
+    }
+
+    #[test]
+    fn astro_a_fence_at_the_end_of_a_line_closes_the_frontmatter() {
+        // given
+        let closing_lines = ["const a = 1; ---", "const a = 1; --- \t", "/* note */ ---"];
+
+        for closing_line in closing_lines {
+            let lines = [
+                "---",
+                closing_line,
+                "// [impl:phantom#1]",
+                "<!-- [impl:ui/markup#1] -->",
+            ];
+
+            // when
+            let (items, _, _) = parse("Inline.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/markup#1"], "{closing_line}");
+        }
+    }
+
+    #[test]
+    fn astro_frontmatter_may_open_and_close_on_one_line() {
+        // given
+        let first_lines = ["--- const a = 1; ---", "--- ---", "------"];
+
+        for first_line in first_lines {
+            let lines = [
+                first_line,
+                "// [impl:phantom#1]",
+                "<!-- [impl:ui/markup#1] -->",
+            ];
+
+            // when
+            let (items, _, _) = parse("OneLine.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/markup#1"], "{first_line}");
+        }
+    }
+
+    #[test]
+    fn astro_dashes_in_a_line_comment_or_string_do_not_close_the_frontmatter() {
+        // given
+        let inner_lines = ["// note ---", "const parts = text.split('---');"];
+
+        for inner_line in inner_lines {
+            let lines = ["---", inner_line, "// [impl:ui/setup#1]", "---"];
+
+            // when
+            let (items, _, _) = parse("Inner.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/setup#1"], "{inner_line}");
+        }
+    }
+
+    #[test]
+    fn astro_block_comments_span_lines_in_frontmatter_and_markup() {
+        // given
+        let lines = [
+            "---",
+            "/*",
+            " * [impl:ui/setup#1]",
+            " */",
+            "---",
+            "<!--",
+            "  [impl:ui/markup#1]",
+            "-->",
+            "{/*",
+            "  [impl:ui/expression#1]",
+            "*/}",
+            "<p>[impl:phantom#1]</p>",
+        ];
+
+        // when
+        let (items, _, _) = parse("Multiline.astro", &lines);
+
+        // then
+        assert_eq!(
+            ids(&items),
+            [
+                "impl:ui/setup#1",
+                "impl:ui/markup#1",
+                "impl:ui/expression#1"
+            ]
+        );
+    }
+
+    #[test]
+    fn astro_a_script_tag_in_frontmatter_does_not_open_a_script_region() {
+        // given
+        let lines = [
+            "---",
+            "const tag = '<script>';",
+            "---",
+            "// [impl:phantom#1]",
+        ];
+
+        // when
+        let (items, _, _) = parse("Tag.astro", &lines);
+
+        // then
+        assert_eq!(items.len(), 0);
+    }
+
+    #[test]
+    fn astro_a_script_end_inside_a_comment_still_ends_the_region() {
+        // given
+        let scripts = ["<script>/* note </script>", "<script>// note </script>"];
+
+        for script in scripts {
+            let lines = [script, "// [impl:phantom#1]", "<!-- [impl:ui/markup#1] -->"];
+
+            // when
+            let (items, _, _) = parse("Script.astro", &lines);
+
+            // then
+            assert_eq!(ids(&items), ["impl:ui/markup#1"], "{script}");
+        }
+    }
+
+    #[test]
+    fn astro_need_tags_attach_across_regions() {
+        // given
+        let lines = [
+            "---",
+            "// [impl:ui/card#1]",
+            "---",
+            "{/* [>>utest] */}",
+            "<!-- [impl:ui/card#1 >> itest:ui/card#1] -->",
+        ];
+
+        // when
+        let (items, problems, _) = parse("Card.astro", &lines);
+
+        // then
+        assert_eq!(problems.len(), 0);
+        assert_eq!(ids(&items), ["impl:ui/card#1"]);
+        assert_eq!(items[0].needs, ["utest:ui/card#1", "itest:ui/card#1"]);
+    }
+
+    #[test]
+    fn astro_urls_and_markers_of_other_regions_do_not_open_comments() {
+        // given
+        let lines = [
+            "---",
+            "const api = 'https://example.com/[impl:phantom#1]';",
+            "---",
+            "<p>https://example.com/ [impl:phantom#2]</p>",
+            "<p>// [impl:phantom#3]</p>",
+            "<p>/* [impl:phantom#4] */</p>",
+            "<input accept=\"image/*\" title=\"[impl:phantom#5]\" />",
+            "<p>[impl:phantom#6]</p>",
+        ];
+
+        // when
+        let (items, _, _) = parse("Text.astro", &lines);
+
+        // then
+        assert_eq!(items.len(), 0, "{:?}", ids(&items));
     }
 
     // Source columns: comment extraction is position-preserving, so a tag's

@@ -1,0 +1,42 @@
+
+---
+// [impl:astro/astro-frontmatter-line#1]
+/*
+---
+ * [impl:astro/astro-frontmatter-block#1]
+ */
+---
+
+<!--
+  [impl:astro/astro-markup#1]
+-->
+<p>hyperglot fixture</p>
+{/*
+  [impl:astro/astro-expression#1]
+*/}
+<input accept="image/*" title="a bare /* opens no comment, so [impl:astro/none#1] stays text" />
+<pre>
+---
+// not frontmatter, so [impl:astro/none#1] stays text
+---
+</pre>
+
+<script>
+// [impl:astro/astro-script-line#1]
+/*
+ * [impl:astro/astro-script-block#1]
+ */
+export default {};
+</script>
+
+<style>
+/*
+ * [impl:astro/astro-style-block#1]
+ */
+.hyperglot { display: block; }
+</style>
+
+<style lang="scss">
+// [impl:astro/astro-style-scss-line#1]
+.hyperglot { .nested { display: block; } }
+</style>

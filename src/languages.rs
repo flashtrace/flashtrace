@@ -121,6 +121,13 @@ static XML: Leaf = Leaf {
     line: &[],
     block: &[pair("<!--", "-->")],
 };
+// Astro markup: HTML comments plus an expression holding nothing but a comment.
+// The brace belongs to the opener because a bare /* is plain text in markup
+// (`accept="image/*"`).
+static ASTRO_MARKUP: Leaf = Leaf {
+    line: &[],
+    block: &[pair("<!--", "-->"), pair("{/*", "*/")],
+};
 // A comment-less grammar, for embedded content that has no comments (JSON).
 static NONE: Leaf = Leaf {
     line: &[],
@@ -213,10 +220,28 @@ pub enum RegionGrammar {
     Resolver(fn(&str) -> &'static Leaf),
 }
 
+/// on which lines of a file a region may open
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegionEnterOn {
+    AnyLine,
+    FirstNonBlankLine,
+}
+
+/// what a region's exit means while a comment is open inside the region
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegionExitInComment {
+    /// the exit is a hard boundary: it ends the comment and the region
+    EndsRegion,
+    /// the exit is comment text: the region goes on
+    Ignored,
+}
+
 pub struct Region {
     pub enter: Regex,
     pub exit: Regex,
     pub grammar: RegionGrammar,
+    pub enter_on: RegionEnterOn,
+    pub exit_in_comment: RegionExitInComment,
 }
 
 pub struct Composite {
@@ -224,22 +249,52 @@ pub struct Composite {
     pub regions: Vec<Region>,
 }
 
+// The raw-text elements of HTML markup. A browser ends them at the first
+// closing tag, even one inside a comment of the embedded language.
+fn script_region() -> Region {
+    Region {
+        enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
+        exit: Regex::new(r"(?i)</script\s*>").unwrap(),
+        grammar: RegionGrammar::Resolver(script_grammar),
+        enter_on: RegionEnterOn::AnyLine,
+        exit_in_comment: RegionExitInComment::EndsRegion,
+    }
+}
+
+fn style_region() -> Region {
+    Region {
+        enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
+        exit: Regex::new(r"(?i)</style\s*>").unwrap(),
+        grammar: RegionGrammar::Resolver(style_grammar),
+        enter_on: RegionEnterOn::AnyLine,
+        exit_in_comment: RegionExitInComment::EndsRegion,
+    }
+}
+
+// Astro's frontmatter: C-like comments between two `---` fences. The closing one
+// starts or ends its line. Astro also accepts it between other text, but there
+// it cannot be told from a `---` inside a string (`split('---')`).
+fn frontmatter_region() -> Region {
+    Region {
+        enter: Regex::new(r"^\s*---").unwrap(),
+        exit: Regex::new(r"^\s*---|---\s*$").unwrap(),
+        grammar: RegionGrammar::Fixed(&C_LIKE),
+        enter_on: RegionEnterOn::FirstNonBlankLine,
+        exit_in_comment: RegionExitInComment::Ignored,
+    }
+}
+
 // HTML-family files: HTML comments in markup, but JS comments inside <script>
 // and CSS comments inside <style>.
 static HTML: LazyLock<Composite> = LazyLock::new(|| Composite {
     default: &XML,
-    regions: vec![
-        Region {
-            enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
-            exit: Regex::new(r"(?i)</script\s*>").unwrap(),
-            grammar: RegionGrammar::Resolver(script_grammar),
-        },
-        Region {
-            enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
-            exit: Regex::new(r"(?i)</style\s*>").unwrap(),
-            grammar: RegionGrammar::Resolver(style_grammar),
-        },
-    ],
+    regions: vec![script_region(), style_region()],
+});
+
+// Astro components: HTML plus an optional frontmatter in front of the markup.
+static ASTRO: LazyLock<Composite> = LazyLock::new(|| Composite {
+    default: &ASTRO_MARKUP,
+    regions: vec![frontmatter_region(), script_region(), style_region()],
 });
 
 /// a file's comment grammar: a plain leaf, or a composite with regions
@@ -373,6 +428,8 @@ static BY_EXT: LazyLock<Vec<(&str, Grammar)>> = LazyLock::new(|| {
         html("html"),
         html("htm"),
         html("svelte"),
+        // composite: HTML markup plus frontmatter and {/* */} comments
+        ("astro", Grammar::Composite(&ASTRO)),
     ]
 });
 

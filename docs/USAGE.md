@@ -13,7 +13,7 @@ flashtrace [options] [directory-or-file ...]
 
 Scans the given directories/files (default: current directory) for Markdown
 (`.md`, `.markdown`) and code files across many languages (C-family, Python,
-Ruby, shell, SQL, Lua, PowerShell, CSS, HTML/XML, Vue and more - see
+Ruby, shell, SQL, Lua, PowerShell, CSS, HTML/XML, Vue, Astro and more - see
 [Code tags](code-tags.md) for the full list). Directory scans respect
 `.gitignore`, `.ignore`, local Git excludes and global Git ignore rules, even
 outside repositories. Hidden content remains eligible, except `.git/` metadata.

@@ -4,6 +4,360 @@
   "ok": true,
   "items": [
     {
+      "id": "impl:astro/astro-frontmatter-line#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 3,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-frontmatter-block#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 6,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-markup#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 11,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-expression#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 15,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-script-line#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 25,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-script-block#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 27,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-block#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 34,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-scss-line#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 40,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:astro/grammar#1",
+      "title": "Astro comment grammar",
+      "origin": "spec",
+      "tags": [
+        "grammar",
+        "astro"
+      ],
+      "location": {
+        "file": "astro/spec.md",
+        "line": 3,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "req:astro/astro#1",
+          "resolvedTo": [
+            "req:astro/astro#1"
+          ]
+        }
+      ],
+      "covers": [
+        {
+          "ref": "feat:support-grammar/astro#1",
+          "status": "valid"
+        }
+      ],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "feat:support-grammar/astro#1",
+          "location": {
+            "file": "spec.md",
+            "line": 10,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:astro/astro#1",
+      "title": ".astro",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "astro/spec.md",
+        "line": 16,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:astro/astro-frontmatter-line#1",
+          "resolvedTo": [
+            "impl:astro/astro-frontmatter-line#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-frontmatter-block#1",
+          "resolvedTo": [
+            "impl:astro/astro-frontmatter-block#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-markup#1",
+          "resolvedTo": [
+            "impl:astro/astro-markup#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-expression#1",
+          "resolvedTo": [
+            "impl:astro/astro-expression#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-script-line#1",
+          "resolvedTo": [
+            "impl:astro/astro-script-line#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-script-block#1",
+          "resolvedTo": [
+            "impl:astro/astro-script-block#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-block#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-block#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-scss-line#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-scss-line#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/grammar#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 3,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "impl:c-like-nested/kt-line#1",
       "title": null,
       "origin": "code",
@@ -529,7 +883,7 @@
           "id": "feat:support-grammar/c-like-nested#1",
           "location": {
             "file": "spec.md",
-            "line": 18,
+            "line": 27,
             "character": 1
           }
         }
@@ -2571,7 +2925,7 @@
           "id": "feat:support-grammar/c-like#1",
           "location": {
             "file": "spec.md",
-            "line": 10,
+            "line": 19,
             "character": 1
           }
         }
@@ -4023,7 +4377,7 @@
           "id": "feat:support-grammar/cmake#1",
           "location": {
             "file": "spec.md",
-            "line": 26,
+            "line": 35,
             "character": 1
           }
         }
@@ -4196,7 +4550,7 @@
           "id": "feat:support-grammar/coffee#1",
           "location": {
             "file": "spec.md",
-            "line": 34,
+            "line": 43,
             "character": 1
           }
         }
@@ -4317,7 +4671,7 @@
           "id": "feat:support-grammar/css#1",
           "location": {
             "file": "spec.md",
-            "line": 42,
+            "line": 51,
             "character": 1
           }
         }
@@ -4473,7 +4827,7 @@
           "id": "feat:support-grammar/dash-line#1",
           "location": {
             "file": "spec.md",
-            "line": 50,
+            "line": 59,
             "character": 1
           }
         }
@@ -5079,7 +5433,7 @@
           "id": "feat:support-grammar/fsharp#1",
           "location": {
             "file": "spec.md",
-            "line": 58,
+            "line": 67,
             "character": 1
           }
         }
@@ -5764,7 +6118,7 @@
           "id": "feat:support-grammar/hash#1",
           "location": {
             "file": "spec.md",
-            "line": 66,
+            "line": 75,
             "character": 1
           }
         }
@@ -6961,7 +7315,7 @@
           "id": "feat:support-grammar/haskell#1",
           "location": {
             "file": "spec.md",
-            "line": 74,
+            "line": 83,
             "character": 1
           }
         }
@@ -7266,7 +7620,7 @@
           "id": "feat:support-grammar/hcl#1",
           "location": {
             "file": "spec.md",
-            "line": 82,
+            "line": 91,
             "character": 1
           }
         }
@@ -7936,7 +8290,7 @@
           "id": "feat:support-grammar/html#1",
           "location": {
             "file": "spec.md",
-            "line": 90,
+            "line": 99,
             "character": 1
           }
         }
@@ -8775,7 +9129,7 @@
           "id": "feat:support-grammar/julia#1",
           "location": {
             "file": "spec.md",
-            "line": 98,
+            "line": 107,
             "character": 1
           }
         }
@@ -8931,7 +9285,7 @@
           "id": "feat:support-grammar/lua#1",
           "location": {
             "file": "spec.md",
-            "line": 106,
+            "line": 115,
             "character": 1
           }
         }
@@ -9197,7 +9551,7 @@
           "id": "feat:support-grammar/ml#1",
           "location": {
             "file": "spec.md",
-            "line": 114,
+            "line": 123,
             "character": 1
           }
         }
@@ -9540,7 +9894,7 @@
           "id": "feat:support-grammar/nim#1",
           "location": {
             "file": "spec.md",
-            "line": 122,
+            "line": 131,
             "character": 1
           }
         }
@@ -9836,7 +10190,7 @@
           "id": "feat:support-grammar/pascal#1",
           "location": {
             "file": "spec.md",
-            "line": 130,
+            "line": 139,
             "character": 1
           }
         }
@@ -10052,7 +10406,7 @@
           "id": "feat:support-grammar/percent#1",
           "location": {
             "file": "spec.md",
-            "line": 138,
+            "line": 147,
             "character": 1
           }
         }
@@ -10385,7 +10739,7 @@
           "id": "feat:support-grammar/php#1",
           "location": {
             "file": "spec.md",
-            "line": 146,
+            "line": 155,
             "character": 1
           }
         }
@@ -10599,7 +10953,7 @@
           "id": "feat:support-grammar/powershell#1",
           "location": {
             "file": "spec.md",
-            "line": 154,
+            "line": 163,
             "character": 1
           }
         }
@@ -10971,7 +11325,7 @@
           "id": "feat:support-grammar/scheme#1",
           "location": {
             "file": "spec.md",
-            "line": 162,
+            "line": 171,
             "character": 1
           }
         }
@@ -11497,7 +11851,7 @@
           "id": "feat:support-grammar/semicolon#1",
           "location": {
             "file": "spec.md",
-            "line": 170,
+            "line": 179,
             "character": 1
           }
         }
@@ -11720,13 +12074,40 @@
       ]
     },
     {
+      "id": "feat:support-grammar/astro#1",
+      "title": "Astro",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "spec.md",
+        "line": 10,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "req:astro/grammar#1",
+          "resolvedTo": [
+            "req:astro/grammar#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": []
+    },
+    {
       "id": "feat:support-grammar/c-like#1",
       "title": "C-like",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 10,
+        "line": 19,
         "character": 1
       },
       "status": "deep-covered",
@@ -11753,7 +12134,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 18,
+        "line": 27,
         "character": 1
       },
       "status": "deep-covered",
@@ -11780,7 +12161,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 26,
+        "line": 35,
         "character": 1
       },
       "status": "deep-covered",
@@ -11807,7 +12188,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 34,
+        "line": 43,
         "character": 1
       },
       "status": "deep-covered",
@@ -11834,7 +12215,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 42,
+        "line": 51,
         "character": 1
       },
       "status": "deep-covered",
@@ -11861,7 +12242,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 50,
+        "line": 59,
         "character": 1
       },
       "status": "deep-covered",
@@ -11888,7 +12269,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 58,
+        "line": 67,
         "character": 1
       },
       "status": "deep-covered",
@@ -11915,7 +12296,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 66,
+        "line": 75,
         "character": 1
       },
       "status": "deep-covered",
@@ -11942,7 +12323,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 74,
+        "line": 83,
         "character": 1
       },
       "status": "deep-covered",
@@ -11969,7 +12350,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 82,
+        "line": 91,
         "character": 1
       },
       "status": "deep-covered",
@@ -11996,7 +12377,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 90,
+        "line": 99,
         "character": 1
       },
       "status": "deep-covered",
@@ -12023,7 +12404,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 98,
+        "line": 107,
         "character": 1
       },
       "status": "deep-covered",
@@ -12050,7 +12431,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 106,
+        "line": 115,
         "character": 1
       },
       "status": "deep-covered",
@@ -12077,7 +12458,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 114,
+        "line": 123,
         "character": 1
       },
       "status": "deep-covered",
@@ -12104,7 +12485,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 122,
+        "line": 131,
         "character": 1
       },
       "status": "deep-covered",
@@ -12131,7 +12512,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 130,
+        "line": 139,
         "character": 1
       },
       "status": "deep-covered",
@@ -12158,7 +12539,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 138,
+        "line": 147,
         "character": 1
       },
       "status": "deep-covered",
@@ -12185,7 +12566,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 146,
+        "line": 155,
         "character": 1
       },
       "status": "deep-covered",
@@ -12212,7 +12593,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 154,
+        "line": 163,
         "character": 1
       },
       "status": "deep-covered",
@@ -12239,7 +12620,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 162,
+        "line": 171,
         "character": 1
       },
       "status": "deep-covered",
@@ -12266,7 +12647,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 170,
+        "line": 179,
         "character": 1
       },
       "status": "deep-covered",
@@ -12293,7 +12674,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 178,
+        "line": 187,
         "character": 1
       },
       "status": "deep-covered",
@@ -12320,7 +12701,7 @@
       "tags": [],
       "location": {
         "file": "spec.md",
-        "line": 186,
+        "line": 195,
         "character": 1
       },
       "status": "deep-covered",
@@ -12378,7 +12759,7 @@
           "id": "feat:support-grammar/sql#1",
           "location": {
             "file": "spec.md",
-            "line": 178,
+            "line": 187,
             "character": 1
           }
         }
@@ -12528,7 +12909,7 @@
           "id": "feat:support-grammar/xml#1",
           "location": {
             "file": "spec.md",
-            "line": 186,
+            "line": 195,
             "character": 1
           }
         }
@@ -12698,10 +13079,10 @@
   ],
   "problems": [],
   "summary": {
-    "items": 362,
-    "specItems": 143,
-    "codeItems": 219,
-    "okItems": 362,
+    "items": 373,
+    "specItems": 146,
+    "codeItems": 227,
+    "okItems": 373,
     "defectiveItems": 0,
     "shallowCoveredItems": 0,
     "problems": 0

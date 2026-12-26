@@ -5,6 +5,15 @@ spec.md of the matching folder, which in turn needs one requirement per file
 extension, which needs the item tags that extension's fixture file defines -
 one tag per comment form the grammar offers.
 
+## Astro
+
+`feat:support-grammar/astro#1`
+
+Markup and expression comments, with frontmatter, script and style regions that
+switch grammar.
+
+Needs: req:astro/grammar#1
+
 ## C-like
 
 `feat:support-grammar/c-like#1`
