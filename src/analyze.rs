@@ -16,9 +16,7 @@ use crate::defects::{
     Defect, Problem, cyclic_forwarding, duplicate_forwarding, duplicate_id, orphaned_cover,
     uncovered_forward, uncovered_need, unwanted_cover, unwanted_item,
 };
-use crate::ids::{
-    Forward, Item, Origin, canonical_id, compare_rev, id_matches, is_wildcard_rev, key_of, rev_of,
-};
+use crate::ids::{Forward, Item, Origin, canonical_id, compare_rev, id_matches, key_of};
 
 // a String-keyed map iterating in insertion order - used wherever that order
 // reaches the output
@@ -88,8 +86,8 @@ pub struct Resolver {
     ids_by_key: HashMap<String, Vec<String>>,
     // item -> the items whose needs resolve to it, wildcard needs included:
     // the inverse of need resolution. Declared needs only - an item wanted
-    // solely as a forwarding target has no entry here (unlike is_needed,
-    // which does count forwarding demand).
+    // solely as a forwarding target has no entry here, so the unwanted check
+    // looks at the forwarding targets as well.
     pub wanted_by: HashMap<usize, Vec<usize>>,
 }
 
@@ -355,7 +353,7 @@ fn drop_cyclic_forwards(
 fn build_forward_map(
     forwards: &mut [Forward],
     resolver: &Resolver,
-    needed_ids: &mut HashSet<String>,
+    forward_target_ids: &mut HashSet<String>,
     revisions: &RevisionsByKey,
     problems: &mut Vec<Problem>,
     items: &mut [Item],
@@ -413,7 +411,7 @@ fn build_forward_map(
     }
     drop_cyclic_forwards(&mut forward_targets, forwards, resolver, items);
     for (_, (to, _)) in forward_targets.iter() {
-        needed_ids.insert(canonical_id(to)); // a forwarding target is wanted coverage
+        forward_target_ids.insert(canonical_id(to)); // a forwarding target is wanted coverage
     }
     forward_targets
 }
@@ -426,7 +424,7 @@ fn check_item_references(
     index: usize,
     items: &mut [Item],
     resolver: &Resolver,
-    is_needed: impl Fn(&str) -> bool,
+    forward_target_ids: &HashSet<String>,
     revisions: &RevisionsByKey,
     forward_targets: &OrderedMap<(String, usize)>,
 ) {
@@ -462,7 +460,9 @@ fn check_item_references(
             }
         }
     }
-    if item.origin == Origin::Code && !is_needed(&item.canonical_id) {
+    let wanted =
+        resolver.wanted_by.contains_key(&index) || forward_target_ids.contains(&item.canonical_id);
+    if item.origin == Origin::Code && !wanted {
         defects.push(unwanted_item(&item.id));
     }
     items[index].defects.extend(defects);
@@ -537,31 +537,9 @@ fn mark_deep_coverage(
     }
 }
 
-// split all need references into exact IDs (fast membership) and wildcard
-// patterns (matched individually)
-fn split_needs(items: &[Item]) -> (HashSet<String>, Vec<String>) {
-    let mut exact = HashSet::new();
-    let mut wildcard = Vec::new();
-    for item in items {
-        for need in &item.needs {
-            if is_wildcard_rev(rev_of(need)) {
-                wildcard.push(need.clone());
-            } else {
-                exact.insert(canonical_id(need));
-            }
-        }
-    }
-    (exact, wildcard)
-}
-
 pub fn analyze(items: &mut [Item], forwards: &mut [Forward], problems: &mut Vec<Problem>) {
     let resolver = build_resolver(items);
     let revisions = RevisionsByKey::record(items);
-
-    // is a code item wanted, by its canonical ID? an exact need matches by
-    // ID, a wildcard by pattern; forwarding targets are added to the exact
-    // set below
-    let (mut exact_needs, wildcard_needs) = split_needs(items);
 
     for id in resolver.ids() {
         let group = resolver.group(id).unwrap();
@@ -577,21 +555,17 @@ pub fn analyze(items: &mut [Item], forwards: &mut [Forward], problems: &mut Vec<
         }
     }
 
+    // the canonical IDs wanted as the target of an effective forwarding; the
+    // items wanted by a declared need are in the resolver's wanted_by
+    let mut forward_target_ids: HashSet<String> = HashSet::new();
     let forward_targets = build_forward_map(
         forwards,
         &resolver,
-        &mut exact_needs,
+        &mut forward_target_ids,
         &revisions,
         problems,
         items,
     );
-
-    let is_needed = |canonical: &str| {
-        exact_needs.contains(canonical)
-            || wildcard_needs
-                .iter()
-                .any(|wildcard| id_matches(wildcard, canonical))
-    };
 
     for index in 0..items.len() {
         // effective forwarding target, for renderers
@@ -602,7 +576,7 @@ pub fn analyze(items: &mut [Item], forwards: &mut [Forward], problems: &mut Vec<
             index,
             items,
             &resolver,
-            is_needed,
+            &forward_target_ids,
             &revisions,
             &forward_targets,
         );
