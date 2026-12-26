@@ -28,6 +28,7 @@ Tags are written inside comments. The comment style is chosen per file extension
 | CSS | – | `/* … */` | `.css` |
 | HTML/XML | – | `<!-- … -->` | `.xml` `.svg` |
 | HTML + embedded | – | `<!-- … -->` (markup) | `.html` `.htm` `.vue` `.svelte` |
+| Astro | – | `<!-- … -->` `{/* … */}` (markup) | `.astro` |
 
 In CoffeeScript a run of four or more `#` is a line comment, not a block opener, so a `#### Section` heading or a `##########` divider comments out only its own line.
 
@@ -36,6 +37,30 @@ In CoffeeScript a run of four or more `#` is a line comment, not a block opener,
 HTML-family files switch comment style by region: `<!-- … -->` in markup, C-like comments (`//`, `/* … */`) inside `<script>`, and CSS comments (`/* … */`) inside `<style>`. So a `//` in template text or a URL is *not* treated as a comment - only a real HTML comment is. A region ends at the first `</script>`/`</style>` (as a browser tokenizes it), so a literal `</script>` meant as script text should be written `<\/script>`. The opening tag must be on one line; see [Known limitations](known-limitations.md#multi-line-opening-tags).
 
 The embedded grammar follows the tag's `type`/`lang` attribute: `<script type="application/json">` is scanned with no comments (so a `//` in a JSON string is not one), `<script type="text/x-template">` as HTML markup, and `<style lang="scss">` / `less` / `sass` also honour `//`.
+
+## Astro
+
+An `.astro` file is scanned like the HTML family, `<script>` and `<style>` regions included, with two additions.
+
+In markup, `{/* … */}` is a block comment alongside `<!-- … -->`. The opener is the literal `{/*`: a bare `/*` or `//` in markup is text, as in `accept="image/*"`. For other comments inside `{ … }`, see [Known limitations](known-limitations.md).
+
+An optional frontmatter in front of the markup uses C-like comments (`//`, `/* … */`):
+
+- It opens only if the first non-blank line of the file starts with `---`, optionally indented. If anything else comes first, an HTML comment included, the file has no frontmatter, and a later `---` line never opens one.
+- It closes at the next line that starts with `---`, optionally indented. A `---` inside a block comment does not close it.
+
+```astro
+---
+// [impl:ui/profile#1]
+const { user } = Astro.props;
+---
+
+<!-- [impl:ui/header#1] -->
+<header>
+  {/* [impl:ui/avatar#1] */}
+  <img src={user.avatar} />
+</header>
+```
 
 ## URLs
 
