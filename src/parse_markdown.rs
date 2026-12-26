@@ -17,6 +17,8 @@
  *     (which folds into the following heading), is reported, not defined.
  *   - A line containing only `[<id> --> <id>]` (optionally backticked) forwards
  *     the first item's coverage obligation to the second (spaces optional).
+ *   - A fenced code block (``` or ~~~, as in CommonMark) is example text:
+ *     nothing in it is read, and it ends whatever a blank line would end.
  *
  * Only the Markdown spelling lives here; what a keyword's entries mean for an
  * item is format-neutral and lives in spec_items.rs.
@@ -63,6 +65,51 @@ static BACKTICKED_FORWARD_LINE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"^\s*`{}`\s*$", forward_src())).unwrap());
 static BARE_FORWARD_LINE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"^\s*{}\s*$", forward_src())).unwrap());
+
+// The marker character, its count and the text behind it when `line` has the
+// shape of a code fence (CommonMark): three or more backticks or tildes, up to
+// three spaces in front. Backticks behind a backtick run make it inline code.
+fn code_fence(line: &str) -> Option<(char, usize, &str)> {
+    let fence = line.trim_start_matches(' ');
+    let marker = fence.chars().next()?;
+    if !matches!(marker, '`' | '~') || line.len() - fence.len() > 3 {
+        return None;
+    }
+    let info = fence.trim_start_matches(marker);
+    let length = fence.len() - info.len(); // both markers are one byte long
+    if length < 3 || (marker == '`' && info.contains('`')) {
+        return None;
+    }
+    Some((marker, length, info))
+}
+
+// Blank every line of a fenced code block, the fences included, so that no
+// later pass reads anything in it, while all other lines keep their number.
+// Returns which lines were blanked. A closing fence repeats the opening marker
+// at least as often and carries no text; an unclosed block runs to the end.
+fn blank_fenced_code(lines: &mut [&str]) -> Vec<bool> {
+    let mut in_fence = vec![false; lines.len()];
+    let mut open: Option<(char, usize)> = None;
+    for (line, fenced) in lines.iter_mut().zip(&mut in_fence) {
+        let fence = code_fence(line);
+        match (open, fence) {
+            (None, None) => continue,
+            (None, Some((marker, length, _))) => open = Some((marker, length)),
+            (Some((open_marker, open_length)), Some((marker, length, info))) => {
+                let closes = marker == open_marker
+                    && length >= open_length
+                    && info.trim_matches([' ', '\t']).is_empty();
+                if closes {
+                    open = None;
+                }
+            }
+            (Some(_), None) => {}
+        }
+        *line = "";
+        *fenced = true;
+    }
+    in_fence
+}
 
 // the full ID a definition match captured (type, optional [group/]name, name,
 // revision are groups 1-4)
@@ -203,8 +250,16 @@ fn fold_setext_title(lines: &[&str], in_table: &[bool], last_index: usize) -> St
     title
 }
 
-fn title_above(lines: &[&str], in_table: &[bool], definition_index: usize) -> Option<String> {
+fn title_above(
+    lines: &[&str],
+    in_fence: &[bool],
+    in_table: &[bool],
+    definition_index: usize,
+) -> Option<String> {
     for k in (0..definition_index).rev() {
+        if in_fence[k] {
+            return None; // blanked, but still content between heading and ID
+        }
         let line = lines[k];
         if line.trim().is_empty() {
             continue; // blank lines between heading and ID are fine
@@ -525,7 +580,8 @@ pub fn parse_markdown(
     problems: &mut Vec<Problem>,
     forwards: &mut Vec<Forward>,
 ) -> Vec<Item> {
-    let lines: Vec<&str> = text.lines().collect();
+    let mut lines: Vec<&str> = text.lines().collect();
+    let in_fence = blank_fenced_code(&mut lines);
     let in_table = scan_tables(&lines, file, problems);
     let opens_heading = scan_setext_headings(&lines, &in_table);
     let mut items = Vec::new();
@@ -574,7 +630,7 @@ pub fn parse_markdown(
             i + 1,
             first_non_blank_column(lines[i]),
         );
-        item.title = title_above(&lines, &in_table, i);
+        item.title = title_above(&lines, &in_fence, &in_table, i);
         i = parse_item_body(
             &lines,
             &in_table,
@@ -2209,5 +2265,308 @@ mod tests {
         assert!(problems.is_empty());
         assert!(items[0].defects.is_empty());
         assert_eq!(items[0].needs, ["impl:a#1", "utest:a#1"]);
+    }
+
+    fn item_ids(items: &[Item]) -> Vec<&str> {
+        items.iter().map(|item| item.id.as_str()).collect()
+    }
+
+    // Fenced code blocks hold example text: nothing in them is read, and the
+    // lines around them keep their numbers.
+    #[test]
+    fn a_backtick_fenced_block_defines_no_item() {
+        // given
+        let lines = ["```markdown", "`req:example#1`", "```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+        assert_eq!(items[0].location.line, 4);
+    }
+
+    #[test]
+    fn a_tilde_fenced_block_defines_no_item() {
+        // given
+        let lines = ["~~~ `markdown`", "`req:example#1`", "~~~", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_forwarding_line_in_a_fenced_block_is_ignored() {
+        // given
+        let lines = ["```", "[req:a#1 --> req:b#1]", "```"];
+
+        // when
+        let (_, _, forwards) = parse(&lines);
+
+        // then
+        assert!(forwards.is_empty());
+    }
+
+    #[test]
+    fn a_table_in_a_fenced_block_reports_no_problem() {
+        // given
+        let lines = ["```", "| Item |", "|---|", "| `req:a#1` |", "```"];
+
+        // when
+        let (_, problems, _) = parse(&lines);
+
+        // then
+        assert!(problems.is_empty());
+    }
+
+    #[test]
+    fn a_keyword_in_a_fenced_block_adds_nothing_to_the_item_around_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "```",
+            "Needs: utest",
+            "```",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_heading_in_a_fenced_block_does_not_end_the_item() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "```sh",
+            "# a shell comment",
+            "```",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_fence_closes_only_with_its_own_marker_character() {
+        // given
+        let lines = ["```", "~~~", "`req:example#1`", "```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_fence_closes_only_with_at_least_as_many_markers() {
+        // given
+        let lines = ["````", "```", "`req:example#1`", "`````", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_fence_with_an_info_string_closes_nothing() {
+        // given
+        let lines = [
+            "```",
+            "```markdown",
+            "`req:example#1`",
+            "``` \t",
+            "`req:real#1`",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_fence_may_be_indented_by_three_spaces() {
+        // given
+        let lines = ["   ```", "`req:example#1`", "   ```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_fence_indented_by_four_spaces_opens_nothing() {
+        // given
+        let lines = ["    ```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_run_of_two_markers_opens_nothing() {
+        // given
+        let lines = ["``", "~~", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn triple_backtick_inline_code_opens_nothing() {
+        // given
+        let lines = ["```x```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn an_unclosed_fence_runs_to_the_end_of_the_document() {
+        // given
+        let lines = [
+            "`req:real#1`",
+            "",
+            "```",
+            "`req:example#1`",
+            "",
+            "`req:example#2`",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_the_description_ends_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "The description.",
+            "```",
+            "example",
+            "```",
+            "Informative text.",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["The description."]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_the_id_leaves_the_description_to_the_text_below() {
+        // given
+        let lines = ["`req:a#1`", "```", "example", "```", "The description."];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["The description."]);
+    }
+
+    #[test]
+    fn a_fence_between_heading_and_id_means_no_title() {
+        // given
+        let lines = ["# The title", "", "```", "example", "```", "", "`req:a#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].title, None);
+    }
+
+    #[test]
+    fn a_fence_ends_the_bullet_list_of_a_keyword() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "Needs:",
+            "- impl",
+            "```",
+            "example",
+            "```",
+            "- utest",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_a_table_ends_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "| Needs |",
+            "|---|",
+            "| impl |",
+            "```a|b",
+            "| utest |",
+            "```",
+            "`req:b#1`",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:a#1", "req:b#1"]);
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_dash_run_directly_under_a_fenced_block_underlines_no_heading() {
+        // given
+        let lines = ["The text.", "```", "example", "```", "---", "`req:a#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].title, None);
     }
 }
