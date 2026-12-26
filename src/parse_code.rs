@@ -31,7 +31,7 @@ use crate::ids::{
     ref_src, resolve_ref,
 };
 use crate::languages::{
-    C_LIKE, Composite, ExitInComment, Grammar, Leaf, Region, RegionGrammar, RegionStart,
+    C_LIKE, Composite, Grammar, Leaf, Region, RegionEnterOn, RegionExitInComment, RegionGrammar,
     grammar_for,
 };
 use crate::location::Location;
@@ -123,7 +123,7 @@ struct OpenBlock {
 #[derive(Clone, Copy)]
 struct ActiveRegion {
     exit: &'static Regex,
-    exit_in_comment: ExitInComment,
+    exit_in_comment: RegionExitInComment,
     grammar: &'static Leaf,
 }
 
@@ -187,7 +187,7 @@ fn region_events(
     }
     let mut events = Vec::new();
     for region in &composite.regions {
-        if region.start == RegionStart::FirstLine && !state.on_first_non_blank_line {
+        if region.enter_on == RegionEnterOn::FirstNonBlankLine && !state.on_first_non_blank_line {
             continue;
         }
         if let Some(m) = region.enter.find_at(line, pos) {
@@ -342,10 +342,16 @@ fn read_block_rest(
 
 // the exit at or after pos on this line that would cut off a comment, or None:
 // a region that ignores its exit inside comments never has one
-fn comment_cutoff_at(line: &str, pos: usize, region: &ActiveRegion) -> Option<(usize, usize)> {
+fn region_exit_in_comment_at(
+    line: &str,
+    pos: usize,
+    region: &ActiveRegion,
+) -> Option<(usize, usize)> {
     match region.exit_in_comment {
-        ExitInComment::EndsRegion => region.exit.find_at(line, pos).map(|m| (m.start(), m.len())),
-        ExitInComment::Ignored => None,
+        RegionExitInComment::EndsRegion => {
+            region.exit.find_at(line, pos).map(|m| (m.start(), m.len()))
+        }
+        RegionExitInComment::Ignored => None,
     }
 }
 
@@ -414,8 +420,8 @@ fn consume_line(
 // nesting depth) across lines; state.region carries the active composite
 // region across lines. A region *enter* is only recognized outside comments
 // (so `<!-- <script> -->` never opens a script region). What a region *exit*
-// does mid-comment is up to the region (ExitInComment): `</script>` is a hard
-// boundary that ends the region, the way a browser terminates a raw-text
+// does mid-comment is up to the region (RegionExitInComment): `</script>` is a
+// hard boundary that ends the region, the way a browser terminates a raw-text
 // element at the first closing tag, while a `---` in a frontmatter comment is
 // comment text.
 fn comment_text(line: &str, state: &mut ScanState, grammar: Grammar) -> String {
@@ -427,7 +433,7 @@ fn comment_text(line: &str, state: &mut ScanState, grammar: Grammar) -> String {
     let mut pos = 0;
     while pos < line.len() {
         let exit = match &state.region {
-            Some(region) => comment_cutoff_at(line, pos, region),
+            Some(region) => region_exit_in_comment_at(line, pos, region),
             None => None,
         };
 

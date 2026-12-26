@@ -220,17 +220,16 @@ pub enum RegionGrammar {
     Resolver(fn(&str) -> &'static Leaf),
 }
 
-/// where in a file a region may open
+/// on which lines of a file a region may open
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RegionStart {
-    Anywhere,
-    /// only on the first non-blank line of the file
-    FirstLine,
+pub enum RegionEnterOn {
+    AnyLine,
+    FirstNonBlankLine,
 }
 
 /// what a region's exit means while a comment is open inside the region
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExitInComment {
+pub enum RegionExitInComment {
     /// the exit is a hard boundary: it ends the comment and the region
     EndsRegion,
     /// the exit is comment text: the region goes on
@@ -241,8 +240,8 @@ pub struct Region {
     pub enter: Regex,
     pub exit: Regex,
     pub grammar: RegionGrammar,
-    pub start: RegionStart,
-    pub exit_in_comment: ExitInComment,
+    pub enter_on: RegionEnterOn,
+    pub exit_in_comment: RegionExitInComment,
 }
 
 pub struct Composite {
@@ -257,8 +256,8 @@ fn script_region() -> Region {
         enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
         exit: Regex::new(r"(?i)</script\s*>").unwrap(),
         grammar: RegionGrammar::Resolver(script_grammar),
-        start: RegionStart::Anywhere,
-        exit_in_comment: ExitInComment::EndsRegion,
+        enter_on: RegionEnterOn::AnyLine,
+        exit_in_comment: RegionExitInComment::EndsRegion,
     }
 }
 
@@ -267,8 +266,8 @@ fn style_region() -> Region {
         enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
         exit: Regex::new(r"(?i)</style\s*>").unwrap(),
         grammar: RegionGrammar::Resolver(style_grammar),
-        start: RegionStart::Anywhere,
-        exit_in_comment: ExitInComment::EndsRegion,
+        enter_on: RegionEnterOn::AnyLine,
+        exit_in_comment: RegionExitInComment::EndsRegion,
     }
 }
 
@@ -280,8 +279,8 @@ fn frontmatter_region() -> Region {
         enter: Regex::new(r"^\s*---").unwrap(),
         exit: Regex::new(r"^\s*---|---\s*$").unwrap(),
         grammar: RegionGrammar::Fixed(&C_LIKE),
-        start: RegionStart::FirstLine,
-        exit_in_comment: ExitInComment::Ignored,
+        enter_on: RegionEnterOn::FirstNonBlankLine,
+        exit_in_comment: RegionExitInComment::Ignored,
     }
 }
 
