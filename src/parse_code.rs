@@ -2255,7 +2255,7 @@ mod tests {
     }
 
     #[test]
-    fn astro_urls_text_and_attributes_do_not_define_items() {
+    fn astro_urls_and_markers_of_other_regions_do_not_open_comments() {
         // given
         let lines = [
             "---",
