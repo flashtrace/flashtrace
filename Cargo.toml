@@ -31,6 +31,13 @@ jsonschema = { version = "0.65.0", default-features = false }
 # links the VC runtime into Windows binaries; see build.rs
 static_vcruntime = "3"
 
+# keeps the binaries in the release archives and the npm packages small to
+# download; without symbols, a panic backtrace names no functions
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
 [lints.rust]
 # no unsafe code in this package, tests and build script included; "forbid"
 # rather than "deny", so that no #[allow] can lift it for a single place
