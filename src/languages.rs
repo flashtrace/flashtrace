@@ -213,10 +213,20 @@ pub enum RegionGrammar {
     Resolver(fn(&str) -> &'static Leaf),
 }
 
+/// what a region's exit means while a comment is open inside the region
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExitInComment {
+    /// the exit is a hard boundary: it ends the comment and the region
+    EndsRegion,
+    /// the exit is comment text: the region goes on
+    Ignored,
+}
+
 pub struct Region {
     pub enter: Regex,
     pub exit: Regex,
     pub grammar: RegionGrammar,
+    pub exit_in_comment: ExitInComment,
 }
 
 pub struct Composite {
@@ -224,22 +234,31 @@ pub struct Composite {
     pub regions: Vec<Region>,
 }
 
+// The raw-text elements of HTML markup. A browser ends them at the first
+// closing tag, even one inside a comment of the embedded language.
+fn script_region() -> Region {
+    Region {
+        enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
+        exit: Regex::new(r"(?i)</script\s*>").unwrap(),
+        grammar: RegionGrammar::Resolver(script_grammar),
+        exit_in_comment: ExitInComment::EndsRegion,
+    }
+}
+
+fn style_region() -> Region {
+    Region {
+        enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
+        exit: Regex::new(r"(?i)</style\s*>").unwrap(),
+        grammar: RegionGrammar::Resolver(style_grammar),
+        exit_in_comment: ExitInComment::EndsRegion,
+    }
+}
+
 // HTML-family files: HTML comments in markup, but JS comments inside <script>
 // and CSS comments inside <style>.
 static HTML: LazyLock<Composite> = LazyLock::new(|| Composite {
     default: &XML,
-    regions: vec![
-        Region {
-            enter: Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
-            exit: Regex::new(r"(?i)</script\s*>").unwrap(),
-            grammar: RegionGrammar::Resolver(script_grammar),
-        },
-        Region {
-            enter: Regex::new(r"(?i)<style\b[^>]*>").unwrap(),
-            exit: Regex::new(r"(?i)</style\s*>").unwrap(),
-            grammar: RegionGrammar::Resolver(style_grammar),
-        },
-    ],
+    regions: vec![script_region(), style_region()],
 });
 
 /// a file's comment grammar: a plain leaf, or a composite with regions
