@@ -135,8 +135,7 @@ struct ScanState {
     by_id: HashMap<String, usize>,
     block: Option<OpenBlock>,
     region: Option<ActiveRegion>,
-    // whether every line before the current one is blank
-    on_first_line: bool,
+    on_first_non_blank_line: bool,
 }
 
 // leaf grammar (line markers + block pairs) active at the current position:
@@ -188,7 +187,7 @@ fn region_events(
     }
     let mut events = Vec::new();
     for region in &composite.regions {
-        if region.start == RegionStart::FirstLine && !state.on_first_line {
+        if region.start == RegionStart::FirstLine && !state.on_first_non_blank_line {
             continue;
         }
         if let Some(m) = region.enter.find_at(line, pos) {
@@ -588,7 +587,7 @@ pub fn parse_code(
         by_id: HashMap::new(),
         block: None,
         region: None,
-        on_first_line: true,
+        on_first_non_blank_line: true,
     };
 
     for (i, line) in lines.iter().enumerate() {
@@ -606,7 +605,7 @@ pub fn parse_code(
             &mut items,
             problems,
         );
-        state.on_first_line &= line.trim().is_empty();
+        state.on_first_non_blank_line &= line.trim().is_empty();
     }
     items
 }
