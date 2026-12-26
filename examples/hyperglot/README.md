@@ -121,8 +121,8 @@ kinds are shown in [diagnostics](../diagnostics/) instead.
 
 These files are written by hand like any other example, but the example is only
 worth its name while it covers every extension flashtrace scans. So
-`test/hyperglot.test.mjs` ties the two together: every extension in
-`src/languages.mjs` must have a fixture here, each fixture must be named after
+`tests/hyperglot.rs` ties the two together: every extension in
+`src/languages.rs` must have a fixture here, each fixture must be named after
 its extension and sit in the folder of its comment grammar, and each must tag
 every comment form that grammar offers. CI runs the suite on every pull request,
 so a change teaching flashtrace a new extension cannot land without the fixture
