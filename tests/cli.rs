@@ -108,6 +108,19 @@ fn unknown_option_exit_2_with_message_on_stderr() {
 }
 
 #[test]
+fn a_path_with_a_leading_dash_is_scanned_after_a_double_dash() {
+    // given
+    let project = with_project("double-dash", &[("-spec.md", &["`req:login#1`"])]);
+
+    // when
+    let result = run(&project, &["--", "-spec.md"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stderr(&result));
+    assert!(stdout(&result).contains("items       1"));
+}
+
+#[test]
 fn version_prints_the_crate_version_and_exits_0() {
     // given
     let project = with_project("version", &[]);
