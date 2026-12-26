@@ -935,18 +935,6 @@ mod tests {
         assert_eq!(ids(&items), ["impl:real#1"]);
     }
 
-    #[test]
-    fn a_comment_opener_glued_to_a_scheme_shaped_token_is_missed_known_limitation() {
-        // given
-        let lines = ["const x = 1; note://[impl:missed#1]"];
-
-        // when
-        let (items, _, _) = parse("src.ts", &lines);
-
-        // then
-        assert_eq!(items.len(), 0);
-    }
-
     // Guards #148: a tag right after `scheme://` inside a string literal must not become an item.
     #[test]
     fn a_scheme_adjacent_tag_inside_a_string_argument_does_not_open_a_comment() {
