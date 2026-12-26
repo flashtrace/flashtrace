@@ -119,6 +119,22 @@ fn report_format(raw: &str, value: &str) -> Result<Format, UsageError> {
     }
 }
 
+// a list naming no tag at all, such as ",", would filter out every spec item
+fn tag_list(raw: &str, value: &str) -> Result<Vec<String>, UsageError> {
+    let tags: Vec<String> = value
+        .split(',')
+        .map(str::trim)
+        .filter(|tag| !tag.is_empty())
+        .map(str::to_string)
+        .collect();
+    if tags.is_empty() {
+        return Err(UsageError(format!(
+            "invalid value for {raw}: \"{value}\" (expected at least one tag)"
+        )));
+    }
+    Ok(tags)
+}
+
 // short option to its long spelling, so the parser compares one name per option
 fn long_alias(raw: &str) -> &str {
     match raw {
@@ -193,15 +209,9 @@ fn parse_args(argv: &[String]) -> Result<Command, UsageError> {
                     let format = report_format(raw, &value)?;
                     select_format(&mut options, raw, format)?;
                 } else {
+                    let tags = tag_list(raw, &value)?;
                     select_once(&mut options, raw, "tags", "the tag filter")?;
-                    options.tags = Some(
-                        value
-                            .split(',')
-                            .map(str::trim)
-                            .filter(|tag| !tag.is_empty())
-                            .map(str::to_string)
-                            .collect(),
-                    );
+                    options.tags = Some(tags);
                 }
             }
             _ if raw.starts_with('-') => {
@@ -416,6 +426,34 @@ mod tests {
                 error.0.starts_with("missing value for "),
                 "{list:?}: {error}"
             );
+        }
+    }
+
+    #[test]
+    fn a_tag_list_naming_no_tag_is_invalid() {
+        // given
+        // (list, expected)
+        let cases: [(&[&str], &str); 3] = [
+            (
+                &["--tags", ","],
+                "invalid value for --tags: \",\" (expected at least one tag)",
+            ),
+            (
+                &["--tags=,"],
+                "invalid value for --tags: \",\" (expected at least one tag)",
+            ),
+            (
+                &["-t", " , "],
+                "invalid value for -t: \" , \" (expected at least one tag)",
+            ),
+        ];
+
+        for (list, expected) in cases {
+            // when
+            let error = parse_args(&args(list)).unwrap_err();
+
+            // then
+            assert_eq!(error.0, expected, "{list:?}");
         }
     }
 
