@@ -92,6 +92,9 @@ jobs:
   test:
     name: Test ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
+    # the tests take minutes; a hung job would otherwise hold its runner, which
+    # may be a paid one, for the 6-hour default
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       # every target the release builds, on the runner it builds on
