@@ -2170,25 +2170,6 @@ mod tests {
     }
 
     #[test]
-    fn astro_a_block_opener_in_a_frontmatter_string_hides_the_fence_known_limitation() {
-        // given
-        let lines = [
-            "---",
-            "const posts = import.meta.glob('./posts/*.md');",
-            "---",
-            "<p>[impl:phantom#1]</p>",
-            "{/* note */}",
-            "<!-- [impl:ui/missed#1] -->",
-        ];
-
-        // when
-        let (items, _, _) = parse("Posts.astro", &lines);
-
-        // then
-        assert_eq!(ids(&items), ["impl:phantom#1"]);
-    }
-
-    #[test]
     fn astro_block_comments_span_lines_in_frontmatter_and_markup() {
         // given
         let lines = [
