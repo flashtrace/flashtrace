@@ -26,7 +26,7 @@ use crate::paths::extension_of;
 use crate::report::report;
 use crate::report_json::report_json;
 
-const HELP: &str = "Usage: flashtrace [options] [directory-or-file ...]
+const HELP: &str = "Usage: flashtrace [options] [--] [directory-or-file ...]
 
 Traces requirement coverage between Markdown specifications and source code.
 Defaults to the current directory. Files ignored by .gitignore, .ignore and Git
@@ -45,6 +45,7 @@ Options:
 
 Long options also accept \"=\"-attached values, e.g. --tags=a,b.
 The report format and the tag filter may each be selected only once.
+Everything after \"--\" is a path, even with a leading dash, e.g. -- -specs.
 
 Exit codes: 0 clean, 1 defects or problems found, 2 usage error";
 
@@ -213,6 +214,11 @@ fn parse_args(argv: &[String]) -> Result<Command, UsageError> {
                     select_once(&mut options, raw, "tags", "the tag filter")?;
                     options.tags = Some(tags);
                 }
+            }
+            // ends the options: the rest are paths, even with a leading dash
+            "--" if inline.is_none() => {
+                options.dirs.extend_from_slice(&argv[i + 1..]);
+                break;
             }
             _ if raw.starts_with('-') => {
                 return Err(UsageError(format!("unknown option: {raw}")));
@@ -389,6 +395,67 @@ mod tests {
     }
 
     #[test]
+    fn everything_after_a_double_dash_is_a_path() {
+        // given
+        // (list, expected)
+        let cases: [(&[&str], &[&str]); 5] = [
+            (&["--", "-specs"], &["-specs"]),
+            (&["docs", "--", "src"], &["docs", "src"]),
+            (&["--", "--help", "-V"], &["--help", "-V"]),
+            (&["--", "--", "src"], &["--", "src"]),
+            (&["--", "--specs=old"], &["--specs=old"]),
+        ];
+
+        for (list, expected) in cases {
+            // when
+            let options = run_options(&args(list));
+
+            // then
+            assert_eq!(options.dirs, expected, "{list:?}");
+        }
+    }
+
+    #[test]
+    fn options_before_a_double_dash_still_apply() {
+        // given
+        let argv = args(&["-v", "--tags", "Auth", "--", "-specs"]);
+
+        // when
+        let options = run_options(&argv);
+
+        // then
+        assert!(options.verbose);
+        assert_eq!(options.tags.unwrap(), ["Auth"]);
+        assert_eq!(options.dirs, ["-specs"]);
+    }
+
+    #[test]
+    fn a_trailing_double_dash_keeps_the_default_directory() {
+        // given
+        let argv = args(&["--"]);
+
+        // when
+        let options = run_options(&argv);
+
+        // then
+        assert_eq!(options.dirs, ["."]);
+    }
+
+    #[test]
+    fn a_double_dash_in_value_position_is_the_value() {
+        // given
+        let argv = args(&["--tags", "--", "-v"]);
+
+        // when
+        let options = run_options(&argv);
+
+        // then
+        assert_eq!(options.tags.unwrap(), ["--"]);
+        assert!(options.verbose);
+        assert_eq!(options.dirs, ["."]);
+    }
+
+    #[test]
     fn the_tag_filter_splits_trims_and_drops_empty_segments() {
         // given
         let argv = args(&["--tags", "Auth , _,,B,"]);
@@ -519,6 +586,8 @@ mod tests {
             ("--frobnicate=x", "unknown option: --frobnicate"),
             // short options never carry "=", so the whole token is unknown
             ("-t=a,b", "unknown option: -t=a,b"),
+            // only the bare "--" ends the options
+            ("--=x", "unknown option: --"),
         ];
 
         for (argument, expected) in cases {

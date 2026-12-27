@@ -1,7 +1,7 @@
 # Command line
 
 ```
-Usage: flashtrace [options] [directory-or-file ...]
+Usage: flashtrace [options] [--] [directory-or-file ...]
 
 Traces requirement coverage between Markdown specifications and source code.
 Defaults to the current directory. Files ignored by .gitignore, .ignore and Git
@@ -20,6 +20,7 @@ Options:
 
 Long options also accept "="-attached values, e.g. --tags=a,b.
 The report format and the tag filter may each be selected only once.
+Everything after "--" is a path, even with a leading dash, e.g. -- -specs.
 
 Exit codes: 0 clean, 1 defects or problems found, 2 usage error
 ```
@@ -29,6 +30,8 @@ Long options also accept `=`-attached values, e.g. `--tags=a,b`; values containi
 The tag list must name at least one tag. Empty entries are skipped, so `a,,b` and `a,` work, but a list with nothing else in it, such as `--tags ,`, is a usage error rather than a filter that drops every spec item.
 
 The report format and the tag filter may each be selected only once, whichever spelling does it. A second selection is a usage error rather than a silent last-one-wins - `--json --format text` and `-t a -t b` alike - and so is naming one twice with the same value (`--json --format json`): one rule covers all of them, and the error names the option to drop.
+
+`--` ends the options, as in [POSIX Guideline 10](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html#tag_12_02): everything after it is a path, e.g. `flashtrace -- -specs`.
 
 Exit codes: `0` clean trace · `1` defects or problems found · `2` usage error.
 
