@@ -33,6 +33,10 @@ static_vcruntime = "3"
 
 # keeps the binaries in the release archives and the npm packages small to
 # download; without symbols, a panic backtrace names no functions
+#
+# before adding a dependency that calls libc directly, check
+# https://github.com/rust-lang/rust/issues/154439: while it is open, fat LTO
+# can turn such a call (e.g. gettid) into a crash in the musl binaries
 [profile.release]
 lto = "fat"
 codegen-units = 1
