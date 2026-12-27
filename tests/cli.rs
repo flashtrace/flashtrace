@@ -739,6 +739,31 @@ fn the_effective_one_of_duplicate_forwardings_is_the_first_by_relative_path() {
     assert_eq!(forwards, [("req:outside#1", true), ("req:inside#1", false)]);
 }
 
+#[test]
+fn the_text_report_orders_problems_by_relative_path_then_line() {
+    // given
+    // the table problem is found before the heading above it, and a missing
+    // forwarding source only after every file is parsed
+    let project = with_input_outside_the_working_directory(
+        "relative-order-problems",
+        "`req:heading#1`\n===\n\n| Name |\n| --- |\n| `req:cell#1` |\n",
+        "[req:gone#1 --> req:missing#1]\n",
+    );
+
+    // when
+    let result = run_inside_and_outside(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1));
+    let text = stdout(&result).replace('\\', "/");
+    let locations: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with('\u{26a0}'))
+        .map(|line| line.rsplit("  ").next().unwrap())
+        .collect();
+    assert_eq!(locations, ["../z/z.md:1", "m.md:1", "m.md:6"], "{text}");
+}
+
 // `/` sorts before `A`, the Windows separator `\` after it
 #[test]
 fn verbose_orders_files_as_if_separated_by_forward_slashes() {

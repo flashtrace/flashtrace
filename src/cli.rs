@@ -253,12 +253,12 @@ fn decode(bytes: &[u8]) -> String {
 fn main_flow(options: &Options) -> Result<bool, UsageError> {
     let mut files = collect_files(&options.dirs)?;
     let cwd = std::env::current_dir().expect("the process has a working directory");
+    let relative =
+        |file: &str| display_relative(&cwd, file).replace(std::path::MAIN_SEPARATOR, "/");
     // the documented file order: by relative path with `/` separators. Items,
     // forwardings and problems are gathered in it, so it also decides which of
     // several declarations is the first
-    files.sort_by_cached_key(|file| {
-        display_relative(&cwd, file).replace(std::path::MAIN_SEPARATOR, "/")
-    });
+    files.sort_by_cached_key(|file| relative(file));
     let mut problems = Vec::new();
     let mut forwards: Vec<Forward> = Vec::new();
     let mut items: Vec<Item> = Vec::new();
@@ -284,6 +284,12 @@ fn main_flow(options: &Options) -> Result<bool, UsageError> {
     }
 
     analyze(&mut items, &mut forwards, &mut problems);
+    // analyze appends its problems behind the parsers', and the Markdown parser
+    // reports a file's table problems first
+    problems.sort_by_cached_key(|problem| {
+        let location = &problem.location;
+        (relative(&location.file), location.line, location.character)
+    });
     let clean = match options.format {
         Format::Json => report_json(
             &items,
