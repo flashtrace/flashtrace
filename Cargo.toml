@@ -1,6 +1,6 @@
 [package]
 name = "flashtrace"
-version = "0.16.3"
+version = "0.17.0"
 edition = "2024"
 rust-version = "1.88.0"
 description = "Lightning-fast, reference-based requirement tracing that works anywhere."
