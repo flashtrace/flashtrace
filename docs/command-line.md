@@ -31,7 +31,7 @@ The tag list must name at least one tag. Empty entries are skipped, so `a,,b` an
 
 The report format and the tag filter may each be selected only once, whichever spelling does it. A second selection is a usage error rather than a silent last-one-wins - `--json --format text` and `-t a -t b` alike - and so is naming one twice with the same value (`--json --format json`): one rule covers all of them, and the error names the option to drop.
 
-`--` ends the options: everything after it is a path, even with a leading dash, so `flashtrace -- -specs` scans the directory `-specs`. Options before it still apply; `--help` or a second `--` after it is a path like any other, and with no path after it or before it the current directory is scanned. Directly after an option that takes a value, `--` is that value (`--tags --`).
+`--` ends the options, as in [POSIX Guideline 10](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html#tag_12_02): everything after it is a path, e.g. `flashtrace -- -specs`.
 
 Exit codes: `0` clean trace · `1` defects or problems found · `2` usage error.
 

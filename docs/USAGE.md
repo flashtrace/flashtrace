@@ -41,8 +41,7 @@ spelling does it. A second selection (`--json --format text`, `-t a -t b`) is a
 usage error rather than a silent last-one-wins, and the error names the option
 to drop. See [Command line](command-line.md).
 
-`--` ends the options: everything after it is a path, even with a leading dash,
-e.g. `flashtrace -- -specs`.
+Everything after `--` is a path, e.g. `flashtrace -- -specs`.
 
 Exit codes: `0` clean, `1` defects or problems found, `2` usage error.
 
