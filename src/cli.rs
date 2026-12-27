@@ -12,6 +12,7 @@
  * ASCII, so a damaged line still traces where it can.
  */
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
 use std::process::ExitCode;
@@ -244,10 +245,9 @@ fn parse_args(argv: &[String]) -> Result<Command, UsageError> {
 
 // the text of an input file: UTF-8 decoded leniently (undecodable bytes
 // become U+FFFD), with a leading byte-order mark dropped so line 1 starts at
-// its first real character
-fn decode(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes);
-    text.strip_prefix('\u{feff}').unwrap_or(&text).to_string()
+// its first real character; valid UTF-8 is borrowed, not copied
+fn decode(bytes: &[u8]) -> Cow<'_, str> {
+    String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes))
 }
 
 fn main_flow(options: &Options) -> Result<bool, UsageError> {
@@ -337,6 +337,42 @@ mod tests {
             Command::Run(options) => options,
             command => panic!("expected a run, got {command:?}"),
         }
+    }
+
+    #[test]
+    fn decoding_borrows_valid_text() {
+        // given
+        let bytes = "caf\u{e9} \u{1f600}\n".as_bytes();
+
+        // when
+        let text = decode(bytes);
+
+        // then
+        assert!(matches!(text, Cow::Borrowed("caf\u{e9} \u{1f600}\n")));
+    }
+
+    #[test]
+    fn decoding_drops_only_the_first_of_two_leading_byte_order_marks() {
+        // given
+        let bytes = b"\xEF\xBB\xBF\xEF\xBB\xBFtext";
+
+        // when
+        let text = decode(bytes);
+
+        // then
+        assert_eq!(text, "\u{feff}text");
+    }
+
+    #[test]
+    fn decoding_drops_the_byte_order_mark_before_undecodable_bytes() {
+        // given
+        let bytes = b"\xEF\xBB\xBF\xFFtext\xE2\x82";
+
+        // when
+        let text = decode(bytes);
+
+        // then
+        assert_eq!(text, "\u{fffd}text\u{fffd}");
     }
 
     #[test]
