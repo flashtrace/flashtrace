@@ -794,6 +794,10 @@ fn usage_errors_reach_stderr_with_empty_stdout() {
         ),
         (vec!["--format"], "missing value for --format"),
         (
+            vec!["--tags", ","],
+            "invalid value for --tags: \",\" (expected at least one tag)",
+        ),
+        (
             vec!["--json", "-v"],
             "-v/--verbose applies to the text format only",
         ),

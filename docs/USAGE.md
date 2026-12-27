@@ -33,7 +33,8 @@ files the same way on every platform - see [Text handling](text-handling.md).
 | `-h, --help` | Show help. |
 
 Long options also accept `=`-attached values, e.g. `--tags=a,b`; values
-containing spaces must be shell-quoted (`--tags="a , b"`).
+containing spaces must be shell-quoted (`--tags="a , b"`). A tag list that names
+no tag, such as `--tags ,`, is a usage error.
 
 The report format and the tag filter may each be selected only once, whichever
 spelling does it. A second selection (`--json --format text`, `-t a -t b`) is a
