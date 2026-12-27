@@ -10,7 +10,7 @@
  * `OrderedMap` or an order-preserving Vec, so the reports are deterministic.
  */
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::defects::{
     Defect, Problem, cyclic_forwarding, duplicate_forwarding, duplicate_id, orphaned_cover,
@@ -489,8 +489,13 @@ fn mark_deep_coverage(
     for item in items.iter_mut() {
         item.deep_covered = true;
     }
-    let mut pending: Vec<usize> = (0..items.len()).collect();
-    while let Some(index) = pending.pop() {
+    // first in, first out and each item queued at most once: an item whose
+    // wildcard need loses many matches is then checked again after a batch of
+    // them, not after every single one
+    let mut pending: VecDeque<usize> = (0..items.len()).collect();
+    let mut is_queued = vec![true; items.len()];
+    while let Some(index) = pending.pop_front() {
+        is_queued[index] = false;
         let item = &items[index];
         if !item.deep_covered {
             continue;
@@ -511,8 +516,14 @@ fn mark_deep_coverage(
         if still_deep {
             continue;
         }
-        pending.extend(resolver.wanted_by.get(&index).into_iter().flatten());
-        pending.extend(forwarded_from.get(&item.canonical_id).into_iter().flatten());
+        let wanting = resolver.wanted_by.get(&index);
+        let forwarding = forwarded_from.get(&item.canonical_id);
+        for &dependent in wanting.into_iter().chain(forwarding).flatten() {
+            if !is_queued[dependent] {
+                is_queued[dependent] = true;
+                pending.push_back(dependent);
+            }
+        }
         for &member in resolver.group(&item.canonical_id).unwrap() {
             items[member].deep_covered = false;
         }
