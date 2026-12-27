@@ -4,8 +4,8 @@
  * `ids` defines item IDs and references, `spec_items` the item semantics
  * shared by every specification format, `location` the source position
  * every located record carries, `defects` the defect taxonomy,
- * `errors` the user-facing error types, `parse_markdown` the Markdown
- * specification parser, `parse_spec` the format dispatch, `languages` the
+ * `errors` the user-facing error types, `markdown_blocks` the Markdown block
+ * structure, `parse_markdown` the Markdown specification parser, `parse_spec` the format dispatch, `languages` the
  * comment grammars per file extension, `parse_code` the comment-aware code
  * tag scanner, `analyze` the coverage analysis and `paths` the lexical path
  * helpers std lacks.
@@ -19,6 +19,7 @@ pub mod files;
 pub mod ids;
 pub mod languages;
 pub mod location;
+pub mod markdown_blocks;
 pub mod parse_code;
 pub mod parse_markdown;
 pub mod parse_spec;
