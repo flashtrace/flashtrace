@@ -851,9 +851,8 @@ mod tests {
 
     // on Windows a backslash separates path segments; elsewhere it is part of
     // the file name
-    #[cfg(unix)]
     #[test]
-    fn a_backslash_in_a_file_name_is_kept_where_it_is_no_separator() {
+    fn a_backslash_becomes_a_forward_slash_only_where_it_is_a_separator() {
         // given
         let mut problems = Vec::new();
         let mut forwards = Vec::new();
@@ -863,7 +862,12 @@ mod tests {
         let document = build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9");
 
         // then
-        assert_eq!(document.items[0].location.file, r"docs/we\ird.md");
+        let expected = if cfg!(windows) {
+            "docs/we/ird.md"
+        } else {
+            r"docs/we\ird.md"
+        };
+        assert_eq!(document.items[0].location.file, expected);
     }
 
     #[test]
