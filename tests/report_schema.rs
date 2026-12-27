@@ -532,7 +532,8 @@ fn check_locations(errors: &mut Vec<String>, document: &Value) {
         );
     }
 
-    // paths never leak a backslash, on any platform
+    // `/` separates paths on every platform; no file name used here holds a
+    // backslash of its own, so any backslash is a leaked Windows separator
     for entry in items
         .iter()
         .chain(document["forwards"].as_array().unwrap())

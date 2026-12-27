@@ -16,7 +16,7 @@
  */
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use serde::Serialize;
 
@@ -170,7 +170,7 @@ impl Locator {
     // the document's `file`: relative to the working directory, with forward
     // slashes on every platform
     fn relative(&self, file: &str) -> String {
-        display_relative(&self.cwd, file).replace('\\', "/")
+        display_relative(&self.cwd, file).replace(MAIN_SEPARATOR, "/")
     }
 
     fn locate(&self, location: &Location) -> LocationDocument {
@@ -847,6 +847,27 @@ mod tests {
         );
         assert_eq!(document.summary.defective_items, 0);
         assert_eq!(document.summary.problems, 1);
+    }
+
+    // on Windows a backslash separates path segments; elsewhere it is part of
+    // the file name
+    #[test]
+    fn a_backslash_becomes_a_forward_slash_only_where_it_is_a_separator() {
+        // given
+        let mut problems = Vec::new();
+        let mut forwards = Vec::new();
+        let items = parse_markdown(r"docs/we\ird.md", "`req:a#1`", &mut problems, &mut forwards);
+
+        // when
+        let document = build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9");
+
+        // then
+        let expected = if cfg!(windows) {
+            "docs/we/ird.md"
+        } else {
+            r"docs/we\ird.md"
+        };
+        assert_eq!(document.items[0].location.file, expected);
     }
 
     #[test]
