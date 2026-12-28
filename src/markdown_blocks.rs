@@ -463,6 +463,18 @@ mod tests {
     }
 
     #[test]
+    fn a_thematic_break_ends_a_paragraph() {
+        // given
+        let lines = ["text", "***", "<b>", "```"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "..NN");
+    }
+
+    #[test]
     fn a_closing_fence_indented_by_four_spaces_closes_nothing() {
         // given
         let lines = ["```", "    ```", "code"];
@@ -585,6 +597,18 @@ mod tests {
     }
 
     #[test]
+    fn content_four_spaces_behind_a_list_marker_is_no_indented_code() {
+        // given
+        let lines = ["-    ```", "  text"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "F.");
+    }
+
+    #[test]
     fn a_paragraph_goes_on_lazily_below_its_list_item() {
         // given
         let lines = ["- text", "lazy", "  ```", "text"];
@@ -606,6 +630,18 @@ mod tests {
 
         // then
         assert_eq!(contexts, "N.FF");
+    }
+
+    #[test]
+    fn a_blank_line_ends_only_the_innermost_item_without_content() {
+        // given
+        let lines = ["- -", "", "  text"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "NNN");
     }
 
     #[test]
@@ -692,6 +728,42 @@ mod tests {
         assert_eq!(contexts, ".FF");
     }
 
+    #[test]
+    fn a_thematic_break_may_follow_other_markers() {
+        // given
+        let lines = ["- > - - -", "  >   ```", "  > code"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "NFF");
+    }
+
+    #[test]
+    fn a_list_marker_indented_by_four_spaces_starts_no_list_item() {
+        // given
+        let lines = ["    - ```", "code"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "..");
+    }
+
+    #[test]
+    fn indented_code_in_a_list_item_does_not_go_on_lazily() {
+        // given
+        let lines = ["text", "-     code", "text"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, ".N.");
+    }
+
     // Block quotes
 
     #[test]
@@ -728,6 +800,30 @@ mod tests {
 
         // then
         assert_eq!(contexts, "FN");
+    }
+
+    #[test]
+    fn a_quote_marker_indented_by_four_spaces_starts_no_block_quote() {
+        // given
+        let lines = ["    > ```", "> code"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, ".N");
+    }
+
+    #[test]
+    fn a_fence_indented_by_four_spaces_in_a_block_quote_opens_nothing() {
+        // given
+        let lines = [">     ```", "> text"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "NN");
     }
 
     // HTML blocks
@@ -841,6 +937,18 @@ mod tests {
     }
 
     #[test]
+    fn a_lone_inline_tag_in_a_new_list_item_interrupts_no_paragraph() {
+        // given
+        let lines = ["text", "- <b>", "  ```"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, ".NN");
+    }
+
+    #[test]
     fn a_lone_inline_tag_directly_under_a_heading_opens_an_html_block() {
         // given
         let lines = ["# title", "<b>", "```", "", "title", "===", "<b>", "```"];
@@ -850,6 +958,18 @@ mod tests {
 
         // then
         assert_eq!(contexts, ".NNN..NN");
+    }
+
+    #[test]
+    fn an_equals_run_without_a_paragraph_above_is_no_heading() {
+        // given
+        let lines = ["===", "<b>", "```"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "..F");
     }
 
     #[test]
@@ -886,5 +1006,17 @@ mod tests {
 
         // then
         assert_eq!(contexts, "FFFF");
+    }
+
+    #[test]
+    fn an_html_opener_indented_by_four_spaces_opens_nothing() {
+        // given
+        let lines = ["    <!--", "```"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, ".F");
     }
 }
