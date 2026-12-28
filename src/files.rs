@@ -143,6 +143,54 @@ mod tests {
     }
 
     #[test]
+    fn collect_files_sorts_a_non_ascii_name_by_code_point() {
+        // given
+        // a locale collation would sort ø before z; ø has no decomposed form,
+        // so no file system can normalise the name into another one
+        let project = project("non-ascii", &["ø.ts", "z.ts"]);
+        let dir = project_path(&project);
+
+        // when
+        let collected = collect_files(&[text(dir.clone())]).unwrap();
+
+        // then
+        let expected = ["z.ts", "ø.ts"].map(|file| text(dir.join(file)));
+        assert_eq!(collected, expected);
+    }
+
+    #[test]
+    fn collect_files_drops_a_file_without_an_extension() {
+        // given
+        let project = project("extensionless", &["LICENSE", "spec.md"]);
+        let dir = project_path(&project);
+
+        // when
+        let collected = collect_files(&[text(dir.clone())]).unwrap();
+
+        // then
+        assert_eq!(collected, vec![text(dir.join("spec.md"))]);
+    }
+
+    #[test]
+    fn collect_files_sorts_subdirectory_files_among_top_level_ones() {
+        // given
+        let project = project("subdirectory", &["z.ts", "sub/c.rs", "a.md"]);
+        let dir = project_path(&project);
+
+        // when
+        let collected = collect_files(&[text(dir.clone())]).unwrap();
+
+        // then
+        let expected = [
+            dir.join("a.md"),
+            dir.join("sub").join("c.rs"),
+            dir.join("z.ts"),
+        ]
+        .map(text);
+        assert_eq!(collected, expected);
+    }
+
+    #[test]
     fn collected_paths_are_absolute_and_normalized() {
         // given
         let project = project("normalize", &["nested/spec.md"]);
