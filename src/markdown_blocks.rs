@@ -20,7 +20,8 @@ use regex::Regex;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineContext {
     TopLevel,
-    // in a block quote, a list item or an HTML block
+    // in a block quote, a list item or an HTML block; an HTML block that ends
+    // on its first line does not count, so outside a container it is TopLevel
     Nested,
     // in a fenced code block, the fences included
     FencedCode,
@@ -73,6 +74,10 @@ struct Cursor<'a> {
     text: &'a str, // starts at a non-blank character, or is empty
     column: usize, // of the start of `text`
     base: usize,   // the content column of the innermost container
+    // the marker entered last; if the same one follows, the rest of the line is
+    // known not to be a thematic break, and scanning it again for every marker
+    // would take quadratic time
+    marker: Option<char>,
 }
 
 impl<'a> Cursor<'a> {
@@ -81,6 +86,7 @@ impl<'a> Cursor<'a> {
             text: line,
             column: 0,
             base: 0,
+            marker: None,
         };
         cursor.skip(0);
         cursor
@@ -111,13 +117,14 @@ impl<'a> Cursor<'a> {
         let after_marker = self.column + 1;
         self.skip(1);
         self.base = self.column.min(after_marker + 1);
+        self.marker = Some('>');
         true
     }
 
     // An item that interrupts a paragraph must have content and, if numbered,
     // start at 1.
     fn enter_list_item(&mut self, interrupts_paragraph: bool) -> bool {
-        if self.is_indented_code() || is_thematic_break(self.text) {
+        if self.is_indented_code() {
             return false;
         }
         let digits = self.text.bytes().take_while(u8::is_ascii_digit).count();
@@ -127,11 +134,11 @@ impl<'a> Cursor<'a> {
             1..=9 => matches!(marker, Some('.' | ')')),
             _ => false,
         };
-        if !is_marker {
+        if !is_marker || (marker != self.marker && is_thematic_break(self.text)) {
             return false;
         }
         let content = &self.text[digits + 1..];
-        let is_empty = content.trim_matches(WHITESPACE).is_empty();
+        let is_empty = content.trim_start_matches(WHITESPACE).is_empty();
         let is_first = digits == 0 || self.text[..digits].parse() == Ok(1);
         if !(is_empty || content.starts_with(WHITESPACE))
             || (interrupts_paragraph && (is_empty || !is_first))
@@ -146,6 +153,7 @@ impl<'a> Cursor<'a> {
         } else {
             self.column
         };
+        self.marker = marker;
         true
     }
 }
@@ -162,15 +170,9 @@ fn code_fence(text: &str) -> Option<(char, usize, &str)> {
 }
 
 fn is_thematic_break(text: &str) -> bool {
-    text.starts_with(['-', '*', '_'])
-        && text
-            .bytes()
-            .all(|byte| byte == text.as_bytes()[0] || matches!(byte, b' ' | b'\t'))
-        && text
-            .bytes()
-            .filter(|byte| !matches!(byte, b' ' | b'\t'))
-            .count()
-            >= 3
+    ['-', '*', '_'].into_iter().any(|marker| {
+        text.trim_start_matches([marker, ' ', '\t']).is_empty() && text.matches(marker).count() >= 3
+    })
 }
 
 fn is_atx_heading(text: &str) -> bool {
@@ -224,6 +226,7 @@ struct BlockTracker {
     // the previous line is a list marker without content; a blank line now
     // ends that item
     after_bare_marker: bool,
+    after_blank_line: bool,
 }
 
 impl BlockTracker {
@@ -237,6 +240,10 @@ impl BlockTracker {
 
     // how many of the open containers the line continues
     fn continued_containers(&self, cursor: &mut Cursor) -> usize {
+        if self.after_blank_line && cursor.text.is_empty() {
+            // the blank line before has ended all that a blank line can end
+            return self.containers.len();
+        }
         for (depth, container) in self.containers.iter().enumerate() {
             let continues = match container {
                 Container::Quote => cursor.enter_quote(),
@@ -283,15 +290,10 @@ impl BlockTracker {
     }
 
     fn advance(&mut self, line: &str) -> LineContext {
-        // most lines by far, and none of the checks below applies to them
-        let is_plain = line.is_empty() || line.as_bytes()[0].is_ascii_alphabetic();
-        if is_plain && self.containers.is_empty() && self.block.is_none() {
-            self.in_paragraph = !line.is_empty();
-            return LineContext::TopLevel;
-        }
-
         let mut cursor = Cursor::new(line);
+        let is_blank_line = cursor.text.is_empty();
         let mut depth = self.continued_containers(&mut cursor);
+        self.after_blank_line = is_blank_line;
         self.after_bare_marker = false;
         let continues_all = depth == self.containers.len();
         if continues_all && let Some(block) = self.block {
@@ -328,18 +330,20 @@ impl BlockTracker {
             if !ends_html_block(text, end_markers) {
                 self.block = Some(Block::Html(end_markers));
             }
-        } else if !text.is_empty()
-            && !(may_start_block
-                && (is_atx_heading(text)
-                    || is_thematic_break(text)
-                    || (interrupts_paragraph && is_setext_underline(text))))
-        {
-            // text: a paragraph, which may also go on lazily, or indented code
-            if !self.in_paragraph {
-                self.containers.truncate(depth);
-                self.in_paragraph = may_start_block;
+        } else {
+            let is_text = !text.is_empty()
+                && !(may_start_block
+                    && (is_atx_heading(text)
+                        || is_thematic_break(text)
+                        || (interrupts_paragraph && is_setext_underline(text))));
+            if is_text {
+                // a paragraph, which may also go on lazily, or indented code
+                if !self.in_paragraph {
+                    self.containers.truncate(depth);
+                    self.in_paragraph = may_start_block;
+                }
+                return self.context();
             }
-            return self.context();
         }
         self.containers.truncate(depth);
         self.in_paragraph = false;
