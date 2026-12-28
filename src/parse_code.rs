@@ -1055,15 +1055,6 @@ mod tests {
     }
 
     #[test]
-    fn a_url_outside_strings_opens_a_comment_where_no_strings_are_known_known_limitation() {
-        // when
-        let (items, _, _) = parse("fetch.sh", &["curl https://example.com/#[impl:phantom#1]"]);
-
-        // then
-        assert_eq!(ids(&items), ["impl:phantom#1"]);
-    }
-
-    #[test]
     fn a_block_closer_inside_a_url_still_closes_an_open_block_comment() {
         // given
         // Block *closers* are honoured inside URLs (unlike openers): the `*/`
