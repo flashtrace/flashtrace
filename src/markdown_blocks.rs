@@ -6,8 +6,10 @@
  *   - A paragraph may go on, unindented, below its container ("lazily").
  *   - No fence opens inside an HTML block, and no HTML block inside a fence.
  *
- * Columns are 0-based and absolute, a tab reaching to the next multiple of
- * four, so a tab may span a container's edge without special treatment.
+ * Columns are 0-based and count from the start of the line, a tab reaching to
+ * the next multiple of four, so a tab may span a container's edge without
+ * special treatment. A list item keeps the width of its indentation instead:
+ * the block quote around it may start at another column on every line.
  */
 
 use std::sync::LazyLock;
@@ -55,7 +57,7 @@ static LONE_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
 
 enum Container {
     Quote,
-    // the column its content starts at
+    // how far its content is indented from that of the container around it
     ListItem(usize),
 }
 
@@ -241,10 +243,11 @@ impl BlockTracker {
                 Container::ListItem(_) if cursor.text.is_empty() => {
                     !self.after_bare_marker || depth + 1 < self.containers.len()
                 }
-                Container::ListItem(content) => {
-                    let continues = cursor.column >= *content;
+                Container::ListItem(width) => {
+                    let content = cursor.base + width;
+                    let continues = cursor.column >= content;
                     if continues {
-                        cursor.base = *content;
+                        cursor.base = content;
                     }
                     continues
                 }
@@ -300,11 +303,12 @@ impl BlockTracker {
         let mut interrupts_paragraph = self.in_paragraph && continues_all;
 
         loop {
+            let parent_base = cursor.base;
             let container = if cursor.enter_quote() {
                 Container::Quote
             } else if cursor.enter_list_item(interrupts_paragraph) {
                 self.after_bare_marker = cursor.text.is_empty();
-                Container::ListItem(cursor.base)
+                Container::ListItem(cursor.base - parent_base)
             } else {
                 break;
             };
@@ -708,6 +712,18 @@ mod tests {
 
         // then
         assert_eq!(contexts, "FFFN");
+    }
+
+    #[test]
+    fn a_list_item_in_a_block_quote_is_measured_from_the_quote() {
+        // given
+        let lines = ["> - ```", "   > text"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "FN");
     }
 
     // HTML blocks
