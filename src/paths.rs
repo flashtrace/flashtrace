@@ -243,34 +243,42 @@ mod tests {
     }
 
     #[test]
-    fn with_forward_slashes_respells_only_the_platform_separator() {
-        assert_eq!(with_forward_slashes("docs/spec.md"), "docs/spec.md");
-        if cfg!(windows) {
-            assert_eq!(
-                with_forward_slashes(r"..\c-like-nested\kt.kt"),
-                "../c-like-nested/kt.kt"
-            );
-        } else {
-            assert_eq!(
-                with_forward_slashes(r"tests\store.spec.ts"),
-                r"tests\store.spec.ts"
-            );
-        }
+    fn with_forward_slashes_keeps_forward_slashes() {
+        // when
+        let spelling = with_forward_slashes("docs/spec.md");
+
+        // then
+        assert_eq!(spelling, "docs/spec.md");
     }
 
     #[test]
+    fn with_forward_slashes_respells_only_the_platform_separator() {
+        // when
+        let spelling = with_forward_slashes(r"..\c-like-nested\kt.kt");
+
+        // then
+        let expected = if cfg!(windows) {
+            "../c-like-nested/kt.kt"
+        } else {
+            r"..\c-like-nested\kt.kt"
+        };
+        assert_eq!(spelling, expected);
+    }
+
+    // two segments on Windows, printed with `/`; on POSIX one segment whose
+    // name holds a backslash, printed as it is
+    #[test]
     fn display_relative_prints_forward_slashes() {
-        // two segments on Windows, printed with `/`; on POSIX one segment
-        // whose name holds a backslash, printed as it is
+        // when
+        let displayed = display_relative(Path::new("/a"), r"/a/tests\store.spec.ts");
+
+        // then
         let expected = if cfg!(windows) {
             "tests/store.spec.ts"
         } else {
             r"tests\store.spec.ts"
         };
-        assert_eq!(
-            display_relative(Path::new("/a"), r"/a/tests\store.spec.ts"),
-            expected
-        );
+        assert_eq!(displayed, expected);
     }
 
     #[cfg(windows)]
