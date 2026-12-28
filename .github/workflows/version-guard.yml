@@ -130,6 +130,10 @@ jobs:
             files+=("npm/@flashtrace/$platform/package.json")
           done
           for file in "${files[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "::error file=$file::$file is release-owned and must not be removed in a PR; removing it must update this guard and the release workflow."
+              exit 1
+            fi
             file_version=$(version_of "$file" < "$file")
             if [ "$file_version" != "$cargo_version" ]; then
               echo "::error file=$file::Cargo.toml has version $cargo_version, but $file has \"$file_version\". The release workflow keeps them in sync; restore the released version."
