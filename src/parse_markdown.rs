@@ -40,11 +40,11 @@ use crate::spec_items::{Entry, KEYWORDS, apply_keyword, is_keyword};
 
 static DEFINITION_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"^\s*`{}`\s*$", id_src())).unwrap());
-// ATX heading, per CommonMark with up to three leading spaces and an optional
-// closing run of `#` after whitespace. The title (group 2) is matched lazily to
-// leave that run out.
+// ATX heading, with an optional closing run of `#` after whitespace per
+// CommonMark. The title (group 2) is matched lazily to leave that run out. An
+// indented heading matches only after without_heading_indentation.
 static HEADING_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^ {0,3}(#{1,6})\s+(\S(?:.*?\S)??)(?:\s+#+)?\s*$").unwrap());
+    LazyLock::new(|| Regex::new(r"^(#{1,6})\s+(\S(?:.*?\S)??)(?:\s+#+)?\s*$").unwrap());
 // Setext heading underline: a run of only `=` (level 1) or `-` (level 2),
 // with up to three leading spaces and optional trailing whitespace per
 // CommonMark. A row carrying pipes (a table delimiter) never matches.
@@ -121,13 +121,6 @@ fn take_forward(line: &str, file: &str, line_index: usize, forwards: &mut Vec<Fo
     }
 }
 
-// Whether a line is read as an ATX heading. In a list item or an HTML block
-// (a nested context), only an unindented one is: an indented one there is
-// ordinary text, so it neither titles an item nor ends a table.
-fn is_atx_heading(line: &str, context: LineContext) -> bool {
-    (context == LineContext::TopLevel || !line.starts_with(' ')) && HEADING_RE.is_match(line)
-}
-
 // A setext underline forms a heading only when a paragraph line sits directly
 // above it (CommonMark). That excludes the lookalikes the issue names: a
 // thematic break (blank line above the run), a table delimiter row (its run
@@ -138,32 +131,27 @@ fn is_atx_heading(line: &str, context: LineContext) -> bool {
 // heading, not a keyword), and a so-folded ID defines no item. A pipe alone
 // does not disqualify a line either - only membership in an actual table
 // does, which is context, not shape (see is_paragraph_at).
-fn is_paragraph_line(line: &str, context: LineContext) -> bool {
+fn is_paragraph_line(line: &str) -> bool {
     !line.trim().is_empty()
-        && !is_atx_heading(line, context)
+        && !HEADING_RE.is_match(line)
         && !BULLET_RE.is_match(line)
         && !SETEXT_UNDERLINE_RE.is_match(line)
 }
 
 // a paragraph line in document context: paragraph-shaped and not part of a
 // table - a table row above an underline stays a row (see scan_tables)
-fn is_paragraph_at(lines: &[&str], contexts: &[LineContext], in_table: &[bool], j: usize) -> bool {
-    !in_table[j] && is_paragraph_line(lines[j], contexts[j])
+fn is_paragraph_at(lines: &[&str], in_table: &[bool], j: usize) -> bool {
+    !in_table[j] && is_paragraph_line(lines[j])
 }
 
 // The line at `title_index` forms a setext heading with the line below it
 // exactly when that line is a valid =/- run and `title_index` is a paragraph
 // in context. title_above and scan_boundaries share this predicate, so title
 // recognition and body termination agree by construction.
-fn is_setext_heading(
-    lines: &[&str],
-    contexts: &[LineContext],
-    in_table: &[bool],
-    title_index: usize,
-) -> bool {
+fn is_setext_heading(lines: &[&str], in_table: &[bool], title_index: usize) -> bool {
     title_index + 1 < lines.len()
         && SETEXT_UNDERLINE_RE.is_match(lines[title_index + 1])
-        && is_paragraph_at(lines, contexts, in_table, title_index)
+        && is_paragraph_at(lines, in_table, title_index)
 }
 
 // Mark every paragraph line that opens a setext heading: one whose run of
@@ -172,19 +160,19 @@ fn is_setext_heading(
 // body above it. Computed once per run rather than re-walked from each line,
 // the way scan_tables marks a whole table in one pass instead of re-scanning
 // it from every row.
-fn scan_setext_headings(lines: &[&str], contexts: &[LineContext], in_table: &[bool]) -> Vec<bool> {
+fn scan_setext_headings(lines: &[&str], in_table: &[bool]) -> Vec<bool> {
     let mut opens_heading = vec![false; lines.len()];
     let mut j = 0;
     while j < lines.len() {
-        if !is_paragraph_at(lines, contexts, in_table, j) {
+        if !is_paragraph_at(lines, in_table, j) {
             j += 1;
             continue;
         }
         let start = j;
-        while j + 1 < lines.len() && is_paragraph_at(lines, contexts, in_table, j + 1) {
+        while j + 1 < lines.len() && is_paragraph_at(lines, in_table, j + 1) {
             j += 1;
         }
-        if is_setext_heading(lines, contexts, in_table, j) {
+        if is_setext_heading(lines, in_table, j) {
             opens_heading[start..=j].fill(true);
         }
         j += 1;
@@ -218,14 +206,9 @@ fn scan_boundaries(
 // trimmed and the lines are joined with a single space - the whitespace a
 // renderer shows for a soft line break. A line ending in two or more spaces
 // spells a hard line break (CommonMark) and joins with a newline instead.
-fn fold_setext_title(
-    lines: &[&str],
-    contexts: &[LineContext],
-    in_table: &[bool],
-    last_index: usize,
-) -> String {
+fn fold_setext_title(lines: &[&str], in_table: &[bool], last_index: usize) -> String {
     let mut first = last_index;
-    while first > 0 && is_paragraph_at(lines, contexts, in_table, first - 1) {
+    while first > 0 && is_paragraph_at(lines, in_table, first - 1) {
         first -= 1;
     }
     let mut title = String::new();
@@ -252,15 +235,13 @@ fn title_above(
         if line.trim().is_empty() {
             continue; // blank lines between heading and ID are fine
         }
-        if is_atx_heading(line, contexts[k])
-            && let Some(heading) = HEADING_RE.captures(line)
-        {
+        if let Some(heading) = HEADING_RE.captures(line) {
             return Some(heading.get(2).unwrap().as_str().to_string()); // ATX heading (#...)
         }
         // A setext underline folds the paragraph directly above it into the
         // title; without a paragraph line above, the run of =/- is not a heading.
-        if k > 0 && is_setext_heading(lines, contexts, in_table, k - 1) {
-            return Some(fold_setext_title(lines, contexts, in_table, k - 1));
+        if k > 0 && is_setext_heading(lines, in_table, k - 1) {
+            return Some(fold_setext_title(lines, in_table, k - 1));
         }
         return None; // any other text directly above -> no title
     }
@@ -392,9 +373,9 @@ fn table_starts_at(lines: &[&str], j: usize) -> bool {
 // those GFM swallows as single-cell rows: a `===` run, a dash run too short for
 // a break (`-`, `--`), or an item-definition line - each fills the first
 // column, so it ends nothing, underlines nothing, and defines nothing.
-fn continues_table(line: &str, context: LineContext) -> bool {
+fn continues_table(line: &str) -> bool {
     !line.trim().is_empty()
-        && !is_atx_heading(line, context)
+        && !HEADING_RE.is_match(line)
         && !THEMATIC_BREAK_RE.is_match(line)
         && (line.contains('|')
             || SETEXT_UNDERLINE_RE.is_match(line)
@@ -411,12 +392,7 @@ fn row_cells_in_table(line: &str) -> Vec<&str> {
 // a table row above an underline stays a row. While scanning, flag a cell that
 // holds nothing but a backticked ID - an item cannot be defined inside a table.
 // Keyword columns are exempt: their cells are entries, not definitions.
-fn scan_tables(
-    lines: &[&str],
-    contexts: &[LineContext],
-    file: &str,
-    problems: &mut Vec<Problem>,
-) -> Vec<bool> {
+fn scan_tables(lines: &[&str], file: &str, problems: &mut Vec<Problem>) -> Vec<bool> {
     let mut in_table = vec![false; lines.len()];
     let mut j = 0;
     while j < lines.len() {
@@ -432,7 +408,7 @@ fn scan_tables(
         }
         let start = j;
         let mut end = j + 1;
-        while end + 1 < lines.len() && continues_table(lines[end + 1], contexts[end + 1]) {
+        while end + 1 < lines.len() && continues_table(lines[end + 1]) {
             end += 1;
         }
         for k in start..=end {
@@ -569,6 +545,17 @@ fn parse_item_body(
     j
 }
 
+// An ATX heading may be indented by up to three spaces (CommonMark); such a line
+// without its indentation, any other line as it is.
+fn without_heading_indentation(line: &str) -> &str {
+    let unindented = line.trim_start_matches(' ');
+    if line.len() - unindented.len() <= 3 && HEADING_RE.is_match(unindented) {
+        unindented
+    } else {
+        line
+    }
+}
+
 pub fn parse_markdown(
     file: &str,
     text: &str,
@@ -577,14 +564,22 @@ pub fn parse_markdown(
 ) -> Vec<Item> {
     let mut lines: Vec<&str> = text.lines().collect();
     let contexts = line_contexts(&lines);
-    // blanked, not removed: all other lines keep their number
+    // Rewritten up front, so that tables, setext headings, titles and boundaries
+    // below all agree on what a heading is without checking its indentation and
+    // context themselves. Only a heading line's own columns move, and no item,
+    // forward or keyword entry is ever located on one.
     for (line, context) in lines.iter_mut().zip(&contexts) {
-        if *context == LineContext::FencedCode {
-            *line = "";
+        match context {
+            // blanked, not removed: all other lines keep their number
+            LineContext::FencedCode => *line = "",
+            // in a list item or HTML block an indented heading stays indented,
+            // and so ordinary text
+            LineContext::TopLevel => *line = without_heading_indentation(line),
+            LineContext::Nested => {}
         }
     }
-    let in_table = scan_tables(&lines, &contexts, file, problems);
-    let opens_heading = scan_setext_headings(&lines, &contexts, &in_table);
+    let in_table = scan_tables(&lines, file, problems);
+    let opens_heading = scan_setext_headings(&lines, &in_table);
     let is_boundary = scan_boundaries(&lines, &contexts, &in_table, &opens_heading);
     let mut items = Vec::new();
 
