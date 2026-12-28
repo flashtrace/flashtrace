@@ -323,8 +323,12 @@ fn row_cell_columns(line: &str) -> Vec<usize> {
 // does `lines[j]` start a table: a pipe-carrying header row directly followed
 // by a delimiter row with the same number of cells? GFM degrades a block
 // whose delimiter row deviates in cell count to prose, so the tracer must
-// not read it as a table either.
+// not read it as a table either. An ATX heading is no header row, even with a
+// pipe in its title.
 fn table_starts_at(lines: &[&str], j: usize) -> bool {
+    if HEADING_RE.is_match(lines[j]) {
+        return false;
+    }
     let Some(header) = row_cells(lines[j]) else {
         return false;
     };
@@ -2013,6 +2017,22 @@ mod tests {
         assert_eq!(problems.len(), 0);
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    // A pipe in its title makes a heading no header row, so the ID in it is no
+    // table cell and the ID line below defines an item.
+    #[test]
+    fn a_pipe_bearing_heading_above_a_delimiter_row_starts_no_table() {
+        // given
+        let lines = ["# a | `req:x#1`", "--|--", "`req:y#1`"];
+
+        // when
+        let (items, problems, _) = parse(&lines);
+
+        // then
+        assert!(problems.is_empty());
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].id.to_string(), "req:y#1");
     }
 
     // GFM degrades a table whose delimiter row has a deviating cell count to
