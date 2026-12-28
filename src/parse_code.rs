@@ -518,7 +518,7 @@ fn consume_line(
 // does mid-comment is up to the region (RegionExitInComment): `</script>` is a
 // hard boundary that ends the region, the way a browser terminates a raw-text
 // element at the first closing tag, while a `---` in a frontmatter comment is
-// comment text.
+// comment text. The same holds inside a string literal.
 fn comment_text(line: &str, state: &mut ScanState, grammar: Grammar) -> String {
     let spans = url_spans(line);
     let mut buffer = vec![b' '; line.len()];
@@ -2280,6 +2280,72 @@ mod tests {
             // then
             assert_eq!(ids(&items), ["impl:ui/setup#1"], "{inner_line}");
         }
+    }
+
+    #[test]
+    fn astro_a_fence_behind_an_unclosed_quote_does_not_close_the_frontmatter() {
+        // given
+        // Astro ends an unclosed quote at the end of its line
+        let inner_lines = [
+            "const text = 'unclosed ---",
+            r#"const text = "escaped \" ---"#,
+        ];
+
+        for inner_line in inner_lines {
+            let lines = [
+                "---",
+                inner_line,
+                "// [impl:ui/setup#1]",
+                "---",
+                "<!-- [impl:ui/markup#1] -->",
+            ];
+
+            // when
+            let (items, _, _) = parse("Inner.astro", &lines);
+
+            // then
+            assert_eq!(
+                ids(&items),
+                ["impl:ui/setup#1", "impl:ui/markup#1"],
+                "{inner_line}"
+            );
+        }
+    }
+
+    #[test]
+    fn astro_a_fence_behind_a_template_literal_opener_does_not_close_the_frontmatter() {
+        // given
+        let lines = [
+            "---",
+            "const text = `first ---",
+            "second`;",
+            "// [impl:ui/setup#1]",
+            "---",
+            "<!-- [impl:ui/markup#1] -->",
+        ];
+
+        // when
+        let (items, _, _) = parse("Inner.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/setup#1", "impl:ui/markup#1"]);
+    }
+
+    #[test]
+    fn astro_a_block_opener_in_a_frontmatter_string_does_not_hide_the_closing_fence() {
+        // given
+        let lines = [
+            "---",
+            "const posts = import.meta.glob('./posts/*.md'); // [impl:ui/setup#1]",
+            "---",
+            "<!-- [impl:ui/markup#1] -->",
+        ];
+
+        // when
+        let (items, _, _) = parse("Posts.astro", &lines);
+
+        // then
+        assert_eq!(ids(&items), ["impl:ui/setup#1", "impl:ui/markup#1"]);
     }
 
     #[test]

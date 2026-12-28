@@ -2,17 +2,37 @@
     wanted by req:astro/astro#1  astro/spec.md:16
 ✔ impl:astro/astro-frontmatter-block#1  astro/astro.astro:6  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-markup#1  astro/astro.astro:11  [deep-covered]
+✔ impl:astro/astro-frontmatter-after-double-quoted#1  astro/astro.astro:8  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-expression#1  astro/astro.astro:15  [deep-covered]
+✔ impl:astro/astro-frontmatter-after-single-quoted#1  astro/astro.astro:9  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-script-line#1  astro/astro.astro:25  [deep-covered]
+✔ impl:astro/astro-frontmatter-after-backtick-quoted#1  astro/astro.astro:10  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-script-block#1  astro/astro.astro:27  [deep-covered]
+✔ impl:astro/astro-markup#1  astro/astro.astro:14  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-style-block#1  astro/astro.astro:34  [deep-covered]
+✔ impl:astro/astro-expression#1  astro/astro.astro:18  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
-✔ impl:astro/astro-style-scss-line#1  astro/astro.astro:40  [deep-covered]
+✔ impl:astro/astro-script-line#1  astro/astro.astro:28  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-script-block#1  astro/astro.astro:30  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-script-after-double-quoted#1  astro/astro.astro:32  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-script-after-single-quoted#1  astro/astro.astro:33  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-script-after-backtick-quoted#1  astro/astro.astro:34  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-block#1  astro/astro.astro:40  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-after-double-quoted#1  astro/astro.astro:42  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-after-single-quoted#1  astro/astro.astro:43  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-scss-line#1  astro/astro.astro:48  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-scss-after-double-quoted#1  astro/astro.astro:49  [deep-covered]
+    wanted by req:astro/astro#1  astro/spec.md:16
+✔ impl:astro/astro-style-scss-after-single-quoted#1  astro/astro.astro:50  [deep-covered]
     wanted by req:astro/astro#1  astro/spec.md:16
 
 ✔ req:astro/grammar#1 "Astro comment grammar"  astro/spec.md:3  [deep-covered]
@@ -22,12 +42,22 @@
 ✔ req:astro/astro#1 ".astro"  astro/spec.md:16  [deep-covered]
     needs impl:astro/astro-frontmatter-line#1  ✔ astro/astro.astro:3
     needs impl:astro/astro-frontmatter-block#1  ✔ astro/astro.astro:6
-    needs impl:astro/astro-markup#1  ✔ astro/astro.astro:11
-    needs impl:astro/astro-expression#1  ✔ astro/astro.astro:15
-    needs impl:astro/astro-script-line#1  ✔ astro/astro.astro:25
-    needs impl:astro/astro-script-block#1  ✔ astro/astro.astro:27
-    needs impl:astro/astro-style-block#1  ✔ astro/astro.astro:34
-    needs impl:astro/astro-style-scss-line#1  ✔ astro/astro.astro:40
+    needs impl:astro/astro-markup#1  ✔ astro/astro.astro:14
+    needs impl:astro/astro-expression#1  ✔ astro/astro.astro:18
+    needs impl:astro/astro-script-line#1  ✔ astro/astro.astro:28
+    needs impl:astro/astro-script-block#1  ✔ astro/astro.astro:30
+    needs impl:astro/astro-style-block#1  ✔ astro/astro.astro:40
+    needs impl:astro/astro-style-scss-line#1  ✔ astro/astro.astro:48
+    needs impl:astro/astro-frontmatter-after-double-quoted#1  ✔ astro/astro.astro:8
+    needs impl:astro/astro-frontmatter-after-single-quoted#1  ✔ astro/astro.astro:9
+    needs impl:astro/astro-frontmatter-after-backtick-quoted#1  ✔ astro/astro.astro:10
+    needs impl:astro/astro-script-after-double-quoted#1  ✔ astro/astro.astro:32
+    needs impl:astro/astro-script-after-single-quoted#1  ✔ astro/astro.astro:33
+    needs impl:astro/astro-script-after-backtick-quoted#1  ✔ astro/astro.astro:34
+    needs impl:astro/astro-style-after-double-quoted#1  ✔ astro/astro.astro:42
+    needs impl:astro/astro-style-after-single-quoted#1  ✔ astro/astro.astro:43
+    needs impl:astro/astro-style-scss-after-double-quoted#1  ✔ astro/astro.astro:49
+    needs impl:astro/astro-style-scss-after-single-quoted#1  ✔ astro/astro.astro:50
     wanted by req:astro/grammar#1  astro/spec.md:3
 
 ✔ impl:c-like-nested/kt-line#1  c-like-nested/kt.kt:2  [deep-covered]
@@ -1823,8 +1853,8 @@
     wanted by req:xml/xml#1  xml/spec.md:24
 
 Summary
-  items       578  (146 from specs, 432 from code)
-  ok          578
+  items       588  (146 from specs, 442 from code)
+  ok          588
   defective   0
 
 ok

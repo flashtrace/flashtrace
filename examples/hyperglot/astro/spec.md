@@ -24,3 +24,13 @@ Needs:
 - impl:astro/astro-script-block#1
 - impl:astro/astro-style-block#1
 - impl:astro/astro-style-scss-line#1
+- impl:astro/astro-frontmatter-after-double-quoted#1
+- impl:astro/astro-frontmatter-after-single-quoted#1
+- impl:astro/astro-frontmatter-after-backtick-quoted#1
+- impl:astro/astro-script-after-double-quoted#1
+- impl:astro/astro-script-after-single-quoted#1
+- impl:astro/astro-script-after-backtick-quoted#1
+- impl:astro/astro-style-after-double-quoted#1
+- impl:astro/astro-style-after-single-quoted#1
+- impl:astro/astro-style-scss-after-double-quoted#1
+- impl:astro/astro-style-scss-after-single-quoted#1

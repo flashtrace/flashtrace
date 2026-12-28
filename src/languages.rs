@@ -579,14 +579,19 @@ fn style_region() -> Region {
     }
 }
 
-// Astro's frontmatter: C-like comments between two `---` fences. The closing one
-// starts or ends its line. Astro also accepts it between other text, but there
-// it cannot be told from a `---` inside a string (`split('---')`).
+// Astro's frontmatter: TypeScript between two `---` fences. The closing one
+// starts or ends its line outside comments and strings, which Astro skips when
+// it looks for the fence. Astro also accepts it between other text.
+//   Astro  https://github.com/withastro/oxc/blob/fda989c19c36a48628b480759c49b62e2a59892c/crates/oxc_parser/src/astro/parse.rs
+//          (find_closing_fence)
 fn frontmatter_region() -> Region {
     Region {
         enter: Regex::new(r"^\s*---").unwrap(),
         exit: Regex::new(r"^\s*---|---\s*$").unwrap(),
-        grammar: RegionGrammar::Fixed(comments_only(&C_LIKE)),
+        grammar: RegionGrammar::Fixed(Leaf {
+            comments: &C_LIKE,
+            strings: JAVASCRIPT_QUOTED,
+        }),
         enter_on: RegionEnterOn::FirstNonBlankLine,
         exit_in_comment: RegionExitInComment::Ignored,
     }

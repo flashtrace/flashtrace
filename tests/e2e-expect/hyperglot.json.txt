@@ -62,13 +62,100 @@
       ]
     },
     {
+      "id": "impl:astro/astro-frontmatter-after-double-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 8,
+        "character": 87
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-frontmatter-after-single-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 9,
+        "character": 87
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-frontmatter-after-backtick-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 10,
+        "character": 91
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "impl:astro/astro-markup#1",
       "title": null,
       "origin": "code",
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 11,
+        "line": 14,
         "character": 3
       },
       "status": "deep-covered",
@@ -97,7 +184,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 15,
+        "line": 18,
         "character": 3
       },
       "status": "deep-covered",
@@ -126,7 +213,7 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 25,
+        "line": 28,
         "character": 4
       },
       "status": "deep-covered",
@@ -155,8 +242,95 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 27,
+        "line": 30,
         "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-script-after-double-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 32,
+        "character": 82
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-script-after-single-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 33,
+        "character": 82
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-script-after-backtick-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 34,
+        "character": 86
       },
       "status": "deep-covered",
       "defective": false,
@@ -184,8 +358,66 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 34,
+        "line": 40,
         "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-after-double-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 42,
+        "character": 106
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-after-single-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 43,
+        "character": 106
       },
       "status": "deep-covered",
       "defective": false,
@@ -213,8 +445,66 @@
       "tags": [],
       "location": {
         "file": "astro/astro.astro",
-        "line": 40,
+        "line": 48,
         "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-scss-after-double-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 49,
+        "character": 80
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:astro/astro#1",
+          "location": {
+            "file": "astro/spec.md",
+            "line": 16,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:astro/astro-style-scss-after-single-quoted#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "astro/astro.astro",
+        "line": 50,
+        "character": 80
       },
       "status": "deep-covered",
       "defective": false,
@@ -339,6 +629,66 @@
           "ref": "impl:astro/astro-style-scss-line#1",
           "resolvedTo": [
             "impl:astro/astro-style-scss-line#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-frontmatter-after-double-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-frontmatter-after-double-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-frontmatter-after-single-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-frontmatter-after-single-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-frontmatter-after-backtick-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-frontmatter-after-backtick-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-script-after-double-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-script-after-double-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-script-after-single-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-script-after-single-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-script-after-backtick-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-script-after-backtick-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-after-double-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-after-double-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-after-single-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-after-single-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-scss-after-double-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-scss-after-double-quoted#1"
+          ]
+        },
+        {
+          "ref": "impl:astro/astro-style-scss-after-single-quoted#1",
+          "resolvedTo": [
+            "impl:astro/astro-style-scss-after-single-quoted#1"
           ]
         }
       ],
@@ -20254,10 +20604,10 @@
   ],
   "problems": [],
   "summary": {
-    "items": 578,
+    "items": 588,
     "specItems": 146,
-    "codeItems": 432,
-    "okItems": 578,
+    "codeItems": 442,
+    "okItems": 588,
     "defectiveItems": 0,
     "shallowCoveredItems": 0,
     "problems": 0
