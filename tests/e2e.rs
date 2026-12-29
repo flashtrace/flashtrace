@@ -137,9 +137,9 @@ fn compare_with_snapshot(name: &str, actual: &str, update: bool, absent_means_em
     } else {
         std::fs::read_to_string(&file).unwrap()
     };
-    if absent_means_empty {
+    if absent_means_empty && file.exists() {
         assert!(
-            !file.exists() || !expected.is_empty(),
+            !expected.is_empty(),
             "{name}: empty snapshot, delete it instead"
         );
     }
