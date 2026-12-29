@@ -51,8 +51,7 @@ pub struct Leaf {
     pub block: &'static [BlockPair],
 }
 
-// Shared leaf grammars, reused across the extension table below. C_LIKE is
-// also the fallback grammar for unknown extensions (see parse_code.rs).
+// Shared leaf grammars, reused across the extension table below.
 pub static C_LIKE: Leaf = Leaf {
     line: &["//"],
     block: &[pair("/*", "*/")],
