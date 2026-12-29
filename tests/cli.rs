@@ -879,8 +879,12 @@ fn json_drops_an_invalid_reference_together_with_its_filtered_out_item() {
 
     // then
     assert_eq!(unfiltered.status.code(), Some(1), "{}", stderr(&unfiltered));
-    let document: serde_json::Value = serde_json::from_str(&stdout(&unfiltered)).unwrap();
-    let invalid = json_entry_at(&document["items"], ("id", "req:a#1"), ("spec.md", 2));
+    let unfiltered_report: serde_json::Value = serde_json::from_str(&stdout(&unfiltered)).unwrap();
+    let invalid = json_entry_at(
+        &unfiltered_report["items"],
+        ("id", "req:a#1"),
+        ("spec.md", 2),
+    );
     let defects = invalid["defects"].as_array().unwrap();
     assert_eq!(defects.len(), 1, "{invalid:#}");
     assert_eq!(defects[0]["kind"], "invalid-reference");
@@ -889,15 +893,19 @@ fn json_drops_an_invalid_reference_together_with_its_filtered_out_item() {
         defects[0]["location"],
         serde_json::json!({ "file": "spec.md", "line": 5, "character": 8 })
     );
-    let valid = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 8));
+    let valid = json_entry_at(
+        &unfiltered_report["items"],
+        ("id", "req:b#1"),
+        ("spec.md", 8),
+    );
     assert_eq!(valid["defects"], serde_json::json!([]));
 
     assert_eq!(filtered.status.code(), Some(0), "{}", stderr(&filtered));
-    let document: serde_json::Value = serde_json::from_str(&stdout(&filtered)).unwrap();
-    assert_eq!(document["items"].as_array().unwrap().len(), 1);
-    let kept = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 8));
+    let filtered_report: serde_json::Value = serde_json::from_str(&stdout(&filtered)).unwrap();
+    assert_eq!(filtered_report["items"].as_array().unwrap().len(), 1);
+    let kept = json_entry_at(&filtered_report["items"], ("id", "req:b#1"), ("spec.md", 8));
     assert_eq!(kept["defects"], serde_json::json!([]));
-    assert_eq!(document["problems"], serde_json::json!([]));
+    assert_eq!(filtered_report["problems"], serde_json::json!([]));
 }
 
 #[test]
