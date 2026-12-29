@@ -546,7 +546,7 @@ pub fn known_name_of(name: &str) -> Option<&'static KnownName> {
     })
 }
 
-/// Resolve the grammar by extension. Only extensionless files can match `BY_NAME`.
+/// Resolve the grammar by extension, or by file name for extensionless files.
 pub fn grammar_of_file(file: &str) -> Option<Grammar> {
     grammar_of_file_with_extension(file, &extension_of(file))
 }
