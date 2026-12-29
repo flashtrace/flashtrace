@@ -27,7 +27,9 @@ Needs:
 + req:hash/gql#1
 + req:hash/graphql#1
 + req:hash/justfile-name#1
++ req:hash/mak#1
 + req:hash/makefile-name#1
++ req:hash/mk#1
 + req:hash/pipfile-name#1
 + req:hash/pm#1
 + req:hash/podfile-name#1
@@ -155,11 +157,23 @@ Needs: impl:hash/graphql#1
 
 Needs: impl:hash/justfile-name#1
 
+## .mak
+
+`req:hash/mak#1`
+
+Needs: impl:hash/mak#1
+
 ## Makefile
 
 `req:hash/makefile-name#1`
 
 Needs: impl:hash/makefile-name#1
+
+## .mk
+
+`req:hash/mk#1`
+
+Needs: impl:hash/mk#1
 
 ## Pipfile
 

@@ -383,6 +383,8 @@ static BY_EXT: LazyLock<Vec<(&str, Grammar)>> = LazyLock::new(|| {
         leaf("gql", &HASH),
         leaf("dockerfile", &HASH),
         leaf("containerfile", &HASH),
+        leaf("mk", &HASH),
+        leaf("mak", &HASH),
         // hash line comments plus a block pair of their own
         leaf("jl", &JULIA),
         leaf("nim", &NIM),
