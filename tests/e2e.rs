@@ -206,3 +206,24 @@ stderr:
         );
     }
 }
+
+#[test]
+fn every_snapshot_belongs_to_a_case() {
+    let known: Vec<String> = CASES
+        .iter()
+        .flat_map(|(example, variant, _, _)| {
+            [STDOUT_SUFFIX, STDERR_SUFFIX].map(|suffix| snapshot_name(example, variant, suffix))
+        })
+        .collect();
+    let mut stale: Vec<String> = std::fs::read_dir(repo_path("tests/e2e-expect"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| !known.contains(name))
+        .collect();
+    stale.sort();
+    assert!(
+        stale.is_empty(),
+        "snapshots without a case in CASES: {}",
+        stale.join(", ")
+    );
+}
