@@ -13,6 +13,7 @@ Needs:
 + req:hash/bash#1
 + req:hash/brewfile-name#1
 + req:hash/build-name#1
++ req:hash/bzl#1
 + req:hash/containerfile#1
 + req:hash/containerfile-name#1
 + req:hash/cr#1
@@ -73,6 +74,12 @@ Needs: impl:hash/brewfile-name#1
 `req:hash/build-name#1`
 
 Needs: impl:hash/build-name#1
+
+## .bzl
+
+`req:hash/bzl#1`
+
+Needs: impl:hash/bzl#1
 
 ## .containerfile
 
