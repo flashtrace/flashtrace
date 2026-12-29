@@ -583,15 +583,18 @@ pub fn known_name_of(name: &str) -> Option<&'static KnownName> {
     })
 }
 
-/// The grammar a file is scanned with: by its name (see `BY_NAME`), otherwise
-/// by its extension. None when flashtrace does not scan the file.
+/// Resolve the grammar by extension. Only extensionless files can match `BY_NAME`.
 pub fn grammar_of_file(file: &str) -> Option<Grammar> {
+    let ext = extension_of(file);
+    if !ext.is_empty() {
+        return grammar_for(&ext);
+    }
+
     Path::new(file)
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
         .and_then(known_name_of)
         .map(|known| known.grammar)
-        .or_else(|| grammar_for(&extension_of(file)))
 }
 
 #[cfg(test)]
