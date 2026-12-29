@@ -50,7 +50,7 @@ Like a keyword line, a keyword table may appear anywhere in the item's definitio
 
 ## Definition boundaries
 
-An item's definition extends to the next ID line or heading. An ATX heading ends it only where a renderer shows it at the top level of the document: one inside a list item belongs to that list item, and a `#` line inside an HTML block (`<details>`, `<!-- ... -->`; see [Fenced code blocks](#fenced-code-blocks) for where such a block ends) is no heading at all, so keywords may follow either. An item with an empty `Needs` list terminates a tracing chain.
+An item's definition extends to the next ID line or heading. A heading, ATX or setext, ends it only where a renderer shows it at the top level of the document: one inside a list item belongs to that list item, and a `#` line or an underlined paragraph inside an HTML block (`<details>`, `<!-- ... -->`; see [Fenced code blocks](#fenced-code-blocks) for where such a block ends) is no heading at all, so keywords may follow either. An item with an empty `Needs` list terminates a tracing chain.
 
 ## Forwarding tags
 
