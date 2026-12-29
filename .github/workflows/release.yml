@@ -270,7 +270,7 @@ jobs:
     strategy:
       fail-fast: false
       # Explicit images, never -latest: a release build changes its image only
-      # by a commit. Each target runs natively on a standard runner of the
+      # by a commit. Each target runs natively on the
       # newest GA image; both builds of an OS share one toolchain, which on
       # Windows matters since the VC runtime is linked into the binary. The
       # image does not bound the supported OS versions (static musl, rustc's
@@ -286,15 +286,14 @@ jobs:
             runner: ubuntu-26.04
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-26.04-arm
-          # Built and tested natively on an Intel runner. Intel macOS images
+          # MACOS_INTEL_LARGE and MACOS_ARM_XLARGE independently opt each
+          # macOS target into a paid runner, as in ci.yml.
+          # The x86_64 target runs on Intel hardware. Intel macOS images
           # end with Apple's Intel support; once the last one retires, this
           # target can only be cross-compiled on the arm64 runner, where its
           # tests and the npm smoke test cannot run.
           - target: x86_64-apple-darwin
-            runner: macos-26-intel
-          # The one exception to the fixed images: the repository variable
-          # MACOS_ARM_XLARGE can switch to the paid macos-26-xlarge while
-          # standard arm64 runners are short (see ci.yml).
+            runner: ${{ vars.MACOS_INTEL_LARGE == 'true' && 'macos-26-large' || 'macos-26-intel' }}
           - target: aarch64-apple-darwin
             runner: ${{ vars.MACOS_ARM_XLARGE == 'true' && 'macos-26-xlarge' || 'macos-26' }}
           - target: x86_64-pc-windows-msvc
