@@ -3,32 +3,24 @@
  * project and asserts stdout, stderr and the exit code.
  */
 
-use std::path::PathBuf;
+mod common;
+
 use std::process::{Command, Output};
 
-struct Project(PathBuf);
+use common::TempDirectory;
 
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn with_project(name: &str, files: &[(&str, &[&str])]) -> Project {
-    let process_id = std::process::id();
-    let dir = std::env::temp_dir().join(format!("flashtrace-cli-{name}-{process_id}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+fn with_project(name: &str, files: &[(&str, &[&str])]) -> TempDirectory {
+    let project = TempDirectory::create(&format!("flashtrace-cli-{name}"));
     for (file, lines) in files {
-        std::fs::write(dir.join(file), lines.join("\n") + "\n").unwrap();
+        std::fs::write(project.path().join(file), lines.join("\n") + "\n").unwrap();
     }
-    Project(dir)
+    project
 }
 
-fn run(project: &Project, args: &[&str]) -> Output {
+fn run(project: &TempDirectory, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(&project.0)
+        .current_dir(project.path())
         .output()
         .unwrap()
 }
@@ -891,7 +883,7 @@ fn a_leading_byte_order_mark_is_ignored() {
     // given
     let project = with_project("bom", &[("login.ts", &["// [impl:login#1]"])]);
     std::fs::write(
-        project.0.join("spec.md"),
+        project.path().join("spec.md"),
         b"\xEF\xBB\xBF`req:login#1`\n\nNeeds: impl:login#1\n",
     )
     .unwrap();
@@ -920,7 +912,11 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
         "invalid-utf8",
         &[("spec.md", &["`req:login#1`", "", "Needs: impl:login#1"])],
     );
-    std::fs::write(project.0.join("login.ts"), b"// caf\xE9 [impl:login#1]\n").unwrap();
+    std::fs::write(
+        project.path().join("login.ts"),
+        b"// caf\xE9 [impl:login#1]\n",
+    )
+    .unwrap();
 
     // when
     let result = run(&project, &[]);
@@ -930,20 +926,20 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
     assert!(stdout(&result).ends_with("ok\n"));
 }
 
-fn write_project_file(project: &Project, path: &str, content: &str) {
-    let path = project.0.join(path);
+fn write_project_file(project: &TempDirectory, path: &str, content: &str) {
+    let path = project.path().join(path);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, content).unwrap();
 }
 
 // Isolate ambient Git configuration in the child,
 // without changing the test process's environment or requiring Git.
-fn isolated_scan(project: &Project, args: &[&str]) -> Output {
-    let configuration = project.0.join("configuration");
+fn isolated_scan(project: &TempDirectory, args: &[&str]) -> Output {
+    let configuration = project.path().join("configuration");
     std::fs::create_dir_all(&configuration).unwrap();
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(project.0.join("repository"))
+        .current_dir(project.path().join("repository"))
         .env("HOME", &configuration)
         .env("USERPROFILE", &configuration)
         .env("XDG_CONFIG_HOME", &configuration)
@@ -966,7 +962,7 @@ fn scanned_items(output: &Output) -> Vec<String> {
     identifiers
 }
 
-fn with_nested_ignore_rules(name: &str) -> Project {
+fn with_nested_ignore_rules(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, ".gitignore", "parent.ts\n");
     write_project_file(
@@ -1028,7 +1024,7 @@ fn a_scanned_subdirectory_inherits_the_ignore_rules_of_its_parents() {
     assert_eq!(scanned_items(&result), ["req:nested#1"]);
 }
 
-fn with_metadata_dependencies_and_hidden_content(name: &str) -> Project {
+fn with_metadata_dependencies_and_hidden_content(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     for (path, identifier) in [
         (".git/internal.md", "metadata"),
@@ -1093,7 +1089,7 @@ fn an_explicit_file_inside_a_dependency_directory_is_scanned() {
     assert_eq!(scanned_items(&result), ["req:dependency#1"]);
 }
 
-fn with_local_and_global_excludes(name: &str) -> Project {
+fn with_local_and_global_excludes(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, "repository/.git/info/exclude", "local.md\n");
     write_project_file(&project, "configuration/git/ignore", "global.md\n");
@@ -1125,7 +1121,7 @@ fn a_configured_excludes_file_replaces_the_default_global_excludes() {
     let project = with_local_and_global_excludes("configured-ignore");
     write_project_file(&project, "configuration/custom-ignore", "keep.md\n");
     let ignore_path = project
-        .0
+        .path()
         .join("configuration/custom-ignore")
         .to_string_lossy()
         .replace('\\', "/");
@@ -1142,7 +1138,7 @@ fn a_configured_excludes_file_replaces_the_default_global_excludes() {
     assert_eq!(scanned_items(&result), ["req:global#1"]);
 }
 
-fn with_ignored_spec_and_code_files(name: &str) -> Project {
+fn with_ignored_spec_and_code_files(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, "repository/.gitignore", "*.md\n");
     write_project_file(&project, "repository/.ignore", "*.ts\n");

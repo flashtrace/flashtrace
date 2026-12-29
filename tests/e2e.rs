@@ -10,10 +10,13 @@
  * then review the diff before committing.
  */
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
 
+use common::TempDirectory;
 use regex::Regex;
 
 fn repo_path(relative: &str) -> PathBuf {
@@ -60,20 +63,10 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
-struct TempCopy(PathBuf);
-
-impl Drop for TempCopy {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn temp_copy(example: &str) -> TempCopy {
-    let process_id = std::process::id();
-    let dir = std::env::temp_dir().join(format!("flashtrace-e2e-{example}-{process_id}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    copy_tree(&repo_path("examples").join(example), &dir);
-    TempCopy(dir)
+fn temp_copy(example: &str) -> TempDirectory {
+    let copy = TempDirectory::create(&format!("flashtrace-e2e-{example}"));
+    copy_tree(&repo_path("examples").join(example), copy.path());
+    copy
 }
 
 // Windows runs print backslash paths (e.g. tests\store.test.ts); normalize so
@@ -122,7 +115,7 @@ fn every_example_output_matches_its_snapshot() {
         // when
         let output = Command::new(env!("CARGO_BIN_EXE_flashtrace"))
             .args(*args)
-            .current_dir(&copy.0)
+            .current_dir(copy.path())
             .output()
             .unwrap();
 
