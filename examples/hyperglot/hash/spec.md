@@ -26,6 +26,7 @@ Needs:
 + req:hash/gemfile-name#1
 + req:hash/gql#1
 + req:hash/graphql#1
++ req:hash/just#1
 + req:hash/justfile-name#1
 + req:hash/mak#1
 + req:hash/makefile-name#1
@@ -150,6 +151,12 @@ Needs: impl:hash/gql#1
 `req:hash/graphql#1`
 
 Needs: impl:hash/graphql#1
+
+## .just
+
+`req:hash/just#1`
+
+Needs: impl:hash/just#1
 
 ## justfile
 
