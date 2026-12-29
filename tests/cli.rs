@@ -832,6 +832,28 @@ fn json_on_a_defective_project_exits_1_with_ok_false() {
     assert_eq!(document["summary"]["defectiveItems"], 1);
 }
 
+fn json_report(output: &Output) -> serde_json::Value {
+    serde_json::from_str(&stdout(output)).unwrap()
+}
+
+fn item_at<'a>(
+    report: &'a serde_json::Value,
+    id: &str,
+    file: &str,
+    line: u64,
+) -> &'a serde_json::Value {
+    json_entry_at(&report["items"], ("id", id), (file, line))
+}
+
+fn forward_at<'a>(
+    report: &'a serde_json::Value,
+    from: &str,
+    file: &str,
+    line: u64,
+) -> &'a serde_json::Value {
+    json_entry_at(&report["forwards"], ("from", from), (file, line))
+}
+
 // The entry with the given ID or source ID that is located at file:line, so
 // that no assertion depends on an array offset.
 fn json_entry_at<'a>(
@@ -849,6 +871,15 @@ fn json_entry_at<'a>(
                 && entry["location"]["line"] == line
         })
         .unwrap_or_else(|| panic!("no {id} at {file}:{line} in {entries:#}"))
+}
+
+fn defect_kinds(item: &serde_json::Value) -> Vec<&str> {
+    item["defects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|defect| defect["kind"].as_str().unwrap())
+        .collect()
 }
 
 #[test]
@@ -879,33 +910,27 @@ fn json_drops_an_invalid_reference_together_with_its_filtered_out_item() {
 
     // then
     assert_eq!(unfiltered.status.code(), Some(1), "{}", stderr(&unfiltered));
-    let unfiltered_report: serde_json::Value = serde_json::from_str(&stdout(&unfiltered)).unwrap();
-    let invalid = json_entry_at(
-        &unfiltered_report["items"],
-        ("id", "req:a#1"),
-        ("spec.md", 2),
-    );
-    let defects = invalid["defects"].as_array().unwrap();
-    assert_eq!(defects.len(), 1, "{invalid:#}");
-    assert_eq!(defects[0]["kind"], "invalid-reference");
-    assert_eq!(defects[0]["ref"], "not/valid");
+    let unfiltered_report = json_report(&unfiltered);
+
+    let invalid = item_at(&unfiltered_report, "req:a#1", "spec.md", 2);
+    assert_eq!(defect_kinds(invalid), ["invalid-reference"]);
+    let defect = &invalid["defects"][0];
+    assert_eq!(defect["ref"], "not/valid");
     assert_eq!(
-        defects[0]["location"],
+        defect["location"],
         serde_json::json!({ "file": "spec.md", "line": 5, "character": 8 })
     );
-    let valid = json_entry_at(
-        &unfiltered_report["items"],
-        ("id", "req:b#1"),
-        ("spec.md", 8),
-    );
-    assert_eq!(valid["defects"], serde_json::json!([]));
+
+    let valid = item_at(&unfiltered_report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(valid).is_empty(), "{valid:#}");
 
     assert_eq!(filtered.status.code(), Some(0), "{}", stderr(&filtered));
-    let filtered_report: serde_json::Value = serde_json::from_str(&stdout(&filtered)).unwrap();
-    assert_eq!(filtered_report["items"].as_array().unwrap().len(), 1);
-    let kept = json_entry_at(&filtered_report["items"], ("id", "req:b#1"), ("spec.md", 8));
-    assert_eq!(kept["defects"], serde_json::json!([]));
+    let filtered_report = json_report(&filtered);
     assert_eq!(filtered_report["problems"], serde_json::json!([]));
+
+    assert_eq!(filtered_report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&filtered_report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
 }
 
 #[test]
@@ -924,23 +949,21 @@ fn json_keeps_problems_when_filtering() {
 
     // then
     assert_eq!(result.status.code(), Some(1), "{}", stderr(&result));
-    let document: serde_json::Value = serde_json::from_str(&stdout(&result)).unwrap();
-    let problems = document["problems"].as_array().unwrap();
-    assert_eq!(problems.len(), 1, "{document:#}");
+    let report = json_report(&result);
+
+    let problems = report["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{report:#}");
     assert_eq!(
         problems[0]["location"],
         serde_json::json!({ "file": "orphan.ts", "line": 1, "character": 4 })
     );
-    assert!(
-        problems[0]["message"]
-            .as_str()
-            .unwrap()
-            .contains("[>>utest:a#1]")
-    );
+    let message = problems[0]["message"].as_str().unwrap();
+    assert!(message.contains("[>>utest:a#1]"), "{message}");
+
     // the problem belongs to no item, so the kept one is not blamed for it
-    assert_eq!(document["items"].as_array().unwrap().len(), 1);
-    let kept = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 2));
-    assert_eq!(kept["defects"], serde_json::json!([]));
+    assert_eq!(report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&report, "req:b#1", "spec.md", 2);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
 }
 
 #[test]
@@ -971,11 +994,12 @@ fn json_does_not_blame_a_surviving_duplicate_for_a_filtered_out_invalid_referenc
 
     // then
     assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
-    let document: serde_json::Value = serde_json::from_str(&stdout(&result)).unwrap();
-    assert_eq!(document["items"].as_array().unwrap().len(), 1);
-    let kept = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 8));
-    assert_eq!(kept["defects"], serde_json::json!([]));
-    assert_eq!(document["problems"], serde_json::json!([]));
+    let report = json_report(&result);
+    assert_eq!(report["problems"], serde_json::json!([]));
+
+    assert_eq!(report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
 }
 
 #[test]
@@ -997,25 +1021,21 @@ fn the_first_forwarding_by_file_path_wins_whatever_the_argument_order() {
 
     // then
     assert_eq!(result.status.code(), Some(1), "{}", stderr(&result));
-    let document: serde_json::Value = serde_json::from_str(&stdout(&result)).unwrap();
-    let first = json_entry_at(&document["forwards"], ("from", "req:a#1"), ("a.md", 5));
-    assert_eq!(first["to"], "dsn:z#1");
-    assert_eq!(first["effective"], true);
-    let second = json_entry_at(&document["forwards"], ("from", "req:a#1.0"), ("b.md", 1));
-    assert_eq!(second["to"], "dsn:missing#1");
-    assert_eq!(second["effective"], false);
-    assert_eq!(second["voidedBy"], "duplicate");
-    let source = json_entry_at(&document["items"], ("id", "req:a#1"), ("a.md", 1));
+    let report = json_report(&result);
+
+    let winner = forward_at(&report, "req:a#1", "a.md", 5);
+    assert_eq!(winner["to"], "dsn:z#1");
+    assert_eq!(winner["effective"], true);
+
+    let loser = forward_at(&report, "req:a#1.0", "b.md", 1);
+    assert_eq!(loser["to"], "dsn:missing#1");
+    assert_eq!(loser["effective"], false);
+    assert_eq!(loser["voidedBy"], "duplicate");
+
+    // no uncovered-forward, although the loser's target does not exist
+    let source = item_at(&report, "req:a#1", "a.md", 1);
     assert_eq!(source["forwardsTo"], "dsn:z#1");
-    // the duplicate is the only defect: the losing target, which does not
-    // exist, raises no uncovered-forward
-    let kinds: Vec<_> = source["defects"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|defect| &defect["kind"])
-        .collect();
-    assert_eq!(kinds, ["duplicate-forwarding"]);
+    assert_eq!(defect_kinds(source), ["duplicate-forwarding"]);
 }
 
 #[test]
