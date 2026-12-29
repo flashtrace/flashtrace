@@ -106,8 +106,10 @@ jobs:
             runner: ubuntu-26.04
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-26.04-arm
+          # Set MACOS_INTEL_LARGE to true to use the paid Intel runner in
+          # CI and releases. Otherwise keep the standard runner.
           - target: x86_64-apple-darwin
-            runner: macos-26-intel
+            runner: ${{ vars.MACOS_INTEL_LARGE == 'true' && 'macos-26-large' || 'macos-26-intel' }}
           # The repository variable MACOS_ARM_XLARGE set to true switches this
           # target to the paid macos-26-xlarge while standard arm64 runners are
           # short; any other value, or none, means the standard runner
