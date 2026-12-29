@@ -901,27 +901,12 @@ fn json_drops_an_invalid_reference_together_with_its_filtered_out_item() {
 }
 
 #[test]
-fn json_keeps_problems_when_filtering_without_blaming_a_surviving_duplicate() {
+fn json_keeps_problems_when_filtering() {
     // given
-    // both items share one ID; only the filtered-out one has an invalid need
     let project = with_project(
         "json-tags-problems",
         &[
-            (
-                "spec.md",
-                &[
-                    "# Skipped",
-                    "`req:b#1`",
-                    "",
-                    "Tags: Skip",
-                    "Needs: not/valid",
-                    "",
-                    "# Kept",
-                    "`req:b#1`",
-                    "",
-                    "Tags: Keep",
-                ],
-            ),
+            ("spec.md", &["# B", "`req:b#1`", "", "Tags: Keep"]),
             ("orphan.ts", &["// [>>utest:a#1]"]),
         ],
     );
@@ -944,9 +929,45 @@ fn json_keeps_problems_when_filtering_without_blaming_a_surviving_duplicate() {
             .unwrap()
             .contains("[>>utest:a#1]")
     );
+    // the problem belongs to no item, so the kept one is not blamed for it
+    assert_eq!(document["items"].as_array().unwrap().len(), 1);
+    let kept = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 2));
+    assert_eq!(kept["defects"], serde_json::json!([]));
+}
+
+#[test]
+fn json_does_not_blame_a_surviving_duplicate_for_a_filtered_out_invalid_reference() {
+    // given
+    // both items share one ID; only the filtered-out one has an invalid need
+    let project = with_project(
+        "json-tags-surviving-duplicate",
+        &[(
+            "spec.md",
+            &[
+                "# Skipped",
+                "`req:b#1`",
+                "",
+                "Tags: Skip",
+                "Needs: not/valid",
+                "",
+                "# Kept",
+                "`req:b#1`",
+                "",
+                "Tags: Keep",
+            ],
+        )],
+    );
+
+    // when
+    let result = run(&project, &["--json", "--tags", "Keep"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let document: serde_json::Value = serde_json::from_str(&stdout(&result)).unwrap();
     assert_eq!(document["items"].as_array().unwrap().len(), 1);
     let kept = json_entry_at(&document["items"], ("id", "req:b#1"), ("spec.md", 8));
     assert_eq!(kept["defects"], serde_json::json!([]));
+    assert_eq!(document["problems"], serde_json::json!([]));
 }
 
 #[test]
