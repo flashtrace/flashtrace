@@ -65,7 +65,7 @@ fn copy_tree(from: &Path, to: &Path) {
 
 fn temp_copy(example: &str) -> TempDirectory {
     let copy = TempDirectory::create(&format!("flashtrace-e2e-{example}"));
-    copy_tree(&repo_path("examples").join(example), &copy.0);
+    copy_tree(&repo_path("examples").join(example), copy.path());
     copy
 }
 
@@ -115,7 +115,7 @@ fn every_example_output_matches_its_snapshot() {
         // when
         let output = Command::new(env!("CARGO_BIN_EXE_flashtrace"))
             .args(*args)
-            .current_dir(&copy.0)
+            .current_dir(copy.path())
             .output()
             .unwrap();
 

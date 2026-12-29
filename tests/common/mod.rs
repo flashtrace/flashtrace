@@ -3,12 +3,16 @@
  * does not build it as a test suite of its own.
  */
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // Deletes its directory on drop, so it may only ever hold one the test created.
-pub struct TempDirectory(pub PathBuf);
+pub struct TempDirectory(PathBuf);
 
 impl TempDirectory {
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
     // Skips names already taken: the cleanup may only delete what the test created.
     pub fn create(prefix: &str) -> Self {
         let process_id = std::process::id();

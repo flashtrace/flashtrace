@@ -12,7 +12,7 @@ use common::TempDirectory;
 fn with_project(name: &str, files: &[(&str, &[&str])]) -> TempDirectory {
     let project = TempDirectory::create(&format!("flashtrace-cli-{name}"));
     for (file, lines) in files {
-        std::fs::write(project.0.join(file), lines.join("\n") + "\n").unwrap();
+        std::fs::write(project.path().join(file), lines.join("\n") + "\n").unwrap();
     }
     project
 }
@@ -20,7 +20,7 @@ fn with_project(name: &str, files: &[(&str, &[&str])]) -> TempDirectory {
 fn run(project: &TempDirectory, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(&project.0)
+        .current_dir(project.path())
         .output()
         .unwrap()
 }
@@ -883,7 +883,7 @@ fn a_leading_byte_order_mark_is_ignored() {
     // given
     let project = with_project("bom", &[("login.ts", &["// [impl:login#1]"])]);
     std::fs::write(
-        project.0.join("spec.md"),
+        project.path().join("spec.md"),
         b"\xEF\xBB\xBF`req:login#1`\n\nNeeds: impl:login#1\n",
     )
     .unwrap();
@@ -912,7 +912,11 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
         "invalid-utf8",
         &[("spec.md", &["`req:login#1`", "", "Needs: impl:login#1"])],
     );
-    std::fs::write(project.0.join("login.ts"), b"// caf\xE9 [impl:login#1]\n").unwrap();
+    std::fs::write(
+        project.path().join("login.ts"),
+        b"// caf\xE9 [impl:login#1]\n",
+    )
+    .unwrap();
 
     // when
     let result = run(&project, &[]);
@@ -923,7 +927,7 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
 }
 
 fn write_project_file(project: &TempDirectory, path: &str, content: &str) {
-    let path = project.0.join(path);
+    let path = project.path().join(path);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, content).unwrap();
 }
@@ -931,11 +935,11 @@ fn write_project_file(project: &TempDirectory, path: &str, content: &str) {
 // Isolate ambient Git configuration in the child,
 // without changing the test process's environment or requiring Git.
 fn isolated_scan(project: &TempDirectory, args: &[&str]) -> Output {
-    let configuration = project.0.join("configuration");
+    let configuration = project.path().join("configuration");
     std::fs::create_dir_all(&configuration).unwrap();
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(project.0.join("repository"))
+        .current_dir(project.path().join("repository"))
         .env("HOME", &configuration)
         .env("USERPROFILE", &configuration)
         .env("XDG_CONFIG_HOME", &configuration)
@@ -1117,7 +1121,7 @@ fn a_configured_excludes_file_replaces_the_default_global_excludes() {
     let project = with_local_and_global_excludes("configured-ignore");
     write_project_file(&project, "configuration/custom-ignore", "keep.md\n");
     let ignore_path = project
-        .0
+        .path()
         .join("configuration/custom-ignore")
         .to_string_lossy()
         .replace('\\', "/");
