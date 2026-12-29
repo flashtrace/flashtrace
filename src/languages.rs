@@ -585,9 +585,13 @@ pub fn known_name_of(name: &str) -> Option<&'static KnownName> {
 
 /// Resolve the grammar by extension. Only extensionless files can match `BY_NAME`.
 pub fn grammar_of_file(file: &str) -> Option<Grammar> {
-    let ext = extension_of(file);
+    grammar_of_file_with_extension(file, &extension_of(file))
+}
+
+/// Like `grammar_of_file` when the caller already has `extension_of(file)`.
+pub fn grammar_of_file_with_extension(file: &str, ext: &str) -> Option<Grammar> {
     if !ext.is_empty() {
-        return grammar_for(&ext);
+        return grammar_for(ext);
     }
 
     Path::new(file)
