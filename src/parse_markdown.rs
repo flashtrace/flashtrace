@@ -146,7 +146,7 @@ fn is_paragraph_at(lines: &[&str], in_table: &[bool], j: usize) -> bool {
 
 // The line at `title_index` forms a setext heading with the line below it
 // exactly when that line is a valid =/- run and `title_index` is a paragraph
-// in context. title_above and scan_boundaries share this predicate, so title
+// in context. title_above and scan_body_lines share this predicate, so title
 // recognition and body termination agree by construction.
 fn is_setext_heading(lines: &[&str], in_table: &[bool], title_index: usize) -> bool {
     title_index + 1 < lines.len()
@@ -180,24 +180,39 @@ fn scan_setext_headings(lines: &[&str], in_table: &[bool]) -> Vec<bool> {
     opens_heading
 }
 
-// Mark every line an item's body ends at: an ID definition, an ATX heading at
-// top level, or a setext heading - the last even with no blank line between,
-// since the heading claims its whole paragraph, so the body ends at the first
-// line of the folding run. An ATX heading in a list item is part of that item,
-// and one in an HTML block is no heading when rendered, so neither ends a body.
-// An ID line swallowed into a table is a row, not a definition, so it bounds
-// nothing.
-fn scan_boundaries(
+// What a line means to the item whose body it follows.
+#[derive(Clone, Copy, PartialEq)]
+enum BodyLine {
+    Content,
+    // a setext heading that does not end the body; its text serves the heading
+    HeadingText,
+    End,
+}
+
+// An item's body ends at an ID definition or a heading at top level. A setext
+// heading ends it even with no blank line between, since the heading claims its
+// whole paragraph, so the body ends at the first line of the folding run. A
+// heading in a list item is part of that item, and one in an HTML block is no
+// heading when rendered, so neither ends a body. An ID line swallowed into a
+// table is a row, not a definition, so it bounds nothing.
+fn scan_body_lines(
     lines: &[&str],
     contexts: &[LineContext],
     in_table: &[bool],
     opens_heading: &[bool],
-) -> Vec<bool> {
+) -> Vec<BodyLine> {
     (0..lines.len())
         .map(|j| {
-            (!in_table[j] && DEFINITION_RE.is_match(lines[j]))
-                || (contexts[j] == LineContext::TopLevel && HEADING_RE.is_match(lines[j]))
-                || opens_heading[j]
+            let is_heading = opens_heading[j] || HEADING_RE.is_match(lines[j]);
+            if (!in_table[j] && DEFINITION_RE.is_match(lines[j]))
+                || (is_heading && contexts[j] == LineContext::TopLevel)
+            {
+                BodyLine::End
+            } else if opens_heading[j] {
+                BodyLine::HeadingText
+            } else {
+                BodyLine::Content
+            }
         })
         .collect()
 }
@@ -500,7 +515,7 @@ fn take_keyword_table(
 fn parse_item_body(
     lines: &[&str],
     in_table: &[bool],
-    is_boundary: &[bool],
+    body_lines: &[BodyLine],
     start: usize,
     item: &mut Item,
     file: &str,
@@ -508,7 +523,12 @@ fn parse_item_body(
 ) -> usize {
     let mut j = start;
     let mut description_done = false;
-    while j < lines.len() && !is_boundary[j] {
+    while j < lines.len() && body_lines[j] != BodyLine::End {
+        if body_lines[j] == BodyLine::HeadingText {
+            description_done = true;
+            j += 1;
+            continue;
+        }
         let line = lines[j];
         if take_forward(line, file, j, forwards) {
             j += 1;
@@ -580,7 +600,7 @@ pub fn parse_markdown(
     }
     let in_table = scan_tables(&lines, file, problems);
     let opens_heading = scan_setext_headings(&lines, &in_table);
-    let is_boundary = scan_boundaries(&lines, &contexts, &in_table, &opens_heading);
+    let body_lines = scan_body_lines(&lines, &contexts, &in_table, &opens_heading);
     let mut items = Vec::new();
 
     let mut i = 0;
@@ -631,7 +651,7 @@ pub fn parse_markdown(
         i = parse_item_body(
             &lines,
             &in_table,
-            &is_boundary,
+            &body_lines,
             i + 1,
             &mut item,
             file,
@@ -1526,6 +1546,92 @@ mod tests {
 
         // then
         assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_setext_heading_in_a_list_item_does_not_end_the_item() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "- a list item",
+            "",
+            "  A heading in it",
+            "  ---",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn an_underlined_line_in_an_html_block_does_not_end_the_item() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "<!--",
+            "Not a heading",
+            "===",
+            "-->",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    // the heading ends nothing, but its text still serves the heading alone
+    #[test]
+    fn a_keyword_or_forward_folded_into_a_setext_heading_in_a_list_item_is_ignored() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "- a list item",
+            "",
+            "  Tags: Heading",
+            "  `[req:b#1 --> req:c#1]`",
+            "  ---",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, forwards) = parse(&lines);
+
+        // then
+        assert!(items[0].tags.is_empty());
+        assert!(forwards.is_empty());
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_setext_heading_in_a_list_item_ends_the_description() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "The description.",
+            "- a list item",
+            "  A heading in it",
+            "  ---",
+            "  Informative text.",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["The description.", "- a list item"]);
     }
 
     // The heading is indented less than the content of the list item above it.
