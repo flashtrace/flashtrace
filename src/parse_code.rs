@@ -32,7 +32,7 @@ use crate::ids::{
 };
 use crate::languages::{
     Composite, Grammar, Leaf, Region, RegionEnterOn, RegionExitInComment, RegionGrammar,
-    grammar_for,
+    grammar_of_file,
 };
 use crate::location::Location;
 use crate::paths::extension_of;
@@ -576,15 +576,15 @@ fn collect_tags(
     }
 }
 
-/// Files without a supported code extension produce a problem and are skipped.
+/// Files without a recognized name or code extension produce a problem and are skipped.
 pub fn parse_code(
     file: &str,
     text: &str,
     problems: &mut Vec<Problem>,
     forwards: &mut Vec<Forward>,
 ) -> Vec<Item> {
-    let ext = extension_of(file);
-    let Some(grammar) = grammar_for(&ext) else {
+    let Some(grammar) = grammar_of_file(file) else {
+        let ext = extension_of(file);
         problems.push(Problem {
             location: Location {
                 file: file.to_string(),
