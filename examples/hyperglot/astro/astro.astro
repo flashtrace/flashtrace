@@ -5,6 +5,9 @@
 ---
  * [impl:astro/astro-frontmatter-block#1]
  */
+const doubleQuoted = "\" // [impl:astro/astro-frontmatter-ghost-double-quoted#1]"; // [impl:astro/astro-frontmatter-after-double-quoted#1]
+const singleQuoted = '\' // [impl:astro/astro-frontmatter-ghost-single-quoted#1]'; // [impl:astro/astro-frontmatter-after-single-quoted#1]
+const backtickQuoted = `\` // [impl:astro/astro-frontmatter-ghost-backtick-quoted#1]`; // [impl:astro/astro-frontmatter-after-backtick-quoted#1]
 ---
 
 <!--
@@ -26,6 +29,9 @@
 /*
  * [impl:astro/astro-script-block#1]
  */
+const doubleQuoted = "\" // [impl:astro/astro-script-ghost-double-quoted#1]"; // [impl:astro/astro-script-after-double-quoted#1]
+const singleQuoted = '\' // [impl:astro/astro-script-ghost-single-quoted#1]'; // [impl:astro/astro-script-after-single-quoted#1]
+const backtickQuoted = `\` // [impl:astro/astro-script-ghost-backtick-quoted#1]`; // [impl:astro/astro-script-after-backtick-quoted#1]
 export default {};
 </script>
 
@@ -33,10 +39,14 @@ export default {};
 /*
  * [impl:astro/astro-style-block#1]
  */
+.hyperglot-double-quoted::before { content: "\" /* [impl:astro/astro-style-ghost-double-quoted#1]"; } /* [impl:astro/astro-style-after-double-quoted#1] */
+.hyperglot-single-quoted::before { content: '\' /* [impl:astro/astro-style-ghost-single-quoted#1]'; } /* [impl:astro/astro-style-after-single-quoted#1] */
 .hyperglot { display: block; }
 </style>
 
 <style lang="scss">
 // [impl:astro/astro-style-scss-line#1]
+$doubleQuoted: "\" // [impl:astro/astro-style-scss-ghost-double-quoted#1]"; // [impl:astro/astro-style-scss-after-double-quoted#1]
+$singleQuoted: '\' // [impl:astro/astro-style-scss-ghost-single-quoted#1]'; // [impl:astro/astro-style-scss-after-single-quoted#1]
 .hyperglot { .nested { display: block; } }
 </style>
