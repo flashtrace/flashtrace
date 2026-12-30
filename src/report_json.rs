@@ -20,7 +20,7 @@ use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::analyze::{Resolver, Summary, build_resolver, is_clean, status_of, summarize};
+use crate::analyze::{AnalysisResult, Resolver, Summary, build_resolver, is_clean, status_of};
 use crate::defects::{Defect, Problem};
 use crate::ids::{Forward, Item, canonical_id, compare_rev, rev_of};
 use crate::location::Location;
@@ -182,6 +182,7 @@ impl Locator {
     }
 }
 
+/// Build the document over records that are already analyzed.
 pub fn build_report_document(
     items: &[Item],
     forwards: &[Forward],
@@ -189,11 +190,28 @@ pub fn build_report_document(
     cwd: &Path,
     version: &str,
 ) -> ReportDocument {
+    let analysis = AnalysisResult::new(
+        items.to_vec(),
+        forwards.to_vec(),
+        problems.to_vec(),
+        build_resolver(items),
+    );
+    build_analysis_document(&analysis, cwd, version)
+}
+
+/// Build the document of a completed analysis.
+fn build_analysis_document(analysis: &AnalysisResult, cwd: &Path, version: &str) -> ReportDocument {
+    let AnalysisResult {
+        items,
+        forwards,
+        problems,
+        resolver,
+        summary,
+    } = analysis;
     let locator = Locator {
         cwd: cwd.to_path_buf(),
     };
-    let resolver = build_resolver(items);
-    let forwarded_from = build_forwarded_from(items, &resolver);
+    let forwarded_from = build_forwarded_from(items, resolver);
 
     // a need's resolution: the matching items' IDs as written, ascending by
     // revision. matches_of filters, so it already hands back an array of its
@@ -313,18 +331,15 @@ pub fn build_report_document(
         .collect();
     problem_documents.sort_by(|a, b| a.location.cmp(&b.location));
 
-    // summarize returns the counts already in the document's key order
-    let summary = summarize(items, problems);
-    let ok = is_clean(&summary);
-
     ReportDocument {
         schema_version: SCHEMA_VERSION,
         flashtrace: version.to_string(),
-        ok,
+        ok: is_clean(summary),
         items: item_documents,
         forwards: forward_documents,
         problems: problem_documents,
-        summary,
+        // the counts are already in the document's key order
+        summary: summary.clone(),
     }
 }
 
@@ -345,34 +360,39 @@ pub fn report_json(
     version: &str,
 ) -> bool {
     let document = build_report_document(items, forwards, problems, cwd, version);
-    crate::report::print_line(&serialize_report_document(&document));
+    print_document(&document);
     document.ok
+}
+
+/// Print the JSON document of a completed analysis.
+pub(crate) fn report_analysis_json(analysis: &AnalysisResult, cwd: &Path, version: &str) {
+    print_document(&build_analysis_document(analysis, cwd, version));
+}
+
+fn print_document(document: &ReportDocument) {
+    crate::report::print_line(&serialize_report_document(document));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyze::analyze;
+    use crate::analyze::{analyze, analyze_project};
     use crate::parse_code::parse_code;
     use crate::parse_markdown::parse_markdown;
+    use crate::parsed_project::ParsedProject;
 
-    // Build the JSON document straight from the real parsers and analyze, so
-    // the shapes always match production. Markdown lands in docs/spec.md,
-    // code in src/impl.js; cwd is '' so the relative paths come out as those
-    // names.
+    // Analyze through the real parsers, so the shapes always match production.
+    // Markdown lands in docs/spec.md, code in src/impl.js.
+    fn analyze_sources(md: &[&str], code: &[&str]) -> AnalysisResult {
+        let mut project = ParsedProject::default();
+        project.add_source("docs/spec.md", &md.join("\n"));
+        project.add_source("src/impl.js", &code.join("\n"));
+        analyze_project(project)
+    }
+
+    // cwd is '' so the relative paths come out as the source names
     fn build(md: &[&str], code: &[&str]) -> ReportDocument {
-        let mut problems = Vec::new();
-        let mut forwards = Vec::new();
-        let mut items =
-            parse_markdown("docs/spec.md", &md.join("\n"), &mut problems, &mut forwards);
-        items.extend(parse_code(
-            "src/impl.js",
-            &code.join("\n"),
-            &mut problems,
-            &mut forwards,
-        ));
-        analyze(&mut items, &mut forwards, &mut problems);
-        build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9")
+        build_analysis_document(&analyze_sources(md, code), Path::new(""), "9.9.9")
     }
 
     fn item_of<'doc>(document: &'doc ReportDocument, id: &str) -> &'doc ItemDocument {
@@ -871,7 +891,7 @@ mod tests {
     }
 
     #[test]
-    fn building_the_document_twice_over_the_same_items_yields_the_same_bytes() {
+    fn building_the_document_twice_over_the_same_analysis_yields_the_same_bytes() {
         // given
         let md = [
             "`req:a#1`",
@@ -883,21 +903,11 @@ mod tests {
             "Needs: impl:a#2.x",
         ];
         let code = ["// [impl:a#2.10]", "// [impl:a#2.2]"];
-        let mut problems = Vec::new();
-        let mut forwards = Vec::new();
-        let mut items =
-            parse_markdown("docs/spec.md", &md.join("\n"), &mut problems, &mut forwards);
-        items.extend(parse_code(
-            "src/impl.js",
-            &code.join("\n"),
-            &mut problems,
-            &mut forwards,
-        ));
-        analyze(&mut items, &mut forwards, &mut problems);
+        let analysis = analyze_sources(&md, &code);
 
         // when
-        let first = build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9");
-        let second = build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9");
+        let first = build_analysis_document(&analysis, Path::new(""), "9.9.9");
+        let second = build_analysis_document(&analysis, Path::new(""), "9.9.9");
 
         // then
         assert_eq!(

@@ -17,6 +17,7 @@ use crate::defects::{
     uncovered_forward, uncovered_need, unwanted_cover, unwanted_item,
 };
 use crate::ids::{Forward, Item, Origin, canonical_id, compare_rev, id_matches, key_of};
+use crate::parsed_project::ParsedProject;
 
 // a String-keyed map iterating in insertion order - used wherever that order
 // reaches the output
@@ -201,6 +202,36 @@ pub fn summarize(items: &[Item], problems: &[Problem]) -> Summary {
 /// the run verdict both reports end on, and the exit code behind it
 pub fn is_clean(summary: &Summary) -> bool {
     summary.defective_items == 0 && summary.problems == 0
+}
+
+/// One completed analysis: the checked records with the resolver and the
+/// summary over them. Both reports borrow it, so neither derives them again.
+/// The resolver refers to items by index, so `items` must keep its order.
+pub(crate) struct AnalysisResult {
+    pub(crate) items: Vec<Item>,
+    pub(crate) forwards: Vec<Forward>,
+    pub(crate) problems: Vec<Problem>,
+    pub(crate) resolver: Resolver,
+    pub(crate) summary: Summary,
+}
+
+impl AnalysisResult {
+    /// Bundle records that are already analyzed with the resolver over them.
+    pub(crate) fn new(
+        items: Vec<Item>,
+        forwards: Vec<Forward>,
+        problems: Vec<Problem>,
+        resolver: Resolver,
+    ) -> Self {
+        let summary = summarize(&items, &problems);
+        Self {
+            items,
+            forwards,
+            problems,
+            resolver,
+            summary,
+        }
+    }
 }
 
 // the ID a duplicate defect (duplicate ID or duplicate forwarding) names:
@@ -537,7 +568,25 @@ fn mark_deep_coverage(
     }
 }
 
+/// Analyze a parsed project, consuming it.
+pub(crate) fn analyze_project(project: ParsedProject) -> AnalysisResult {
+    let (mut items, mut forwards, mut problems) = project.into_parts();
+    let resolver = check_records(&mut items, &mut forwards, &mut problems);
+    AnalysisResult::new(items, forwards, problems, resolver)
+}
+
+/// Analyze the records in place.
 pub fn analyze(items: &mut [Item], forwards: &mut [Forward], problems: &mut Vec<Problem>) {
+    check_records(items, forwards, problems);
+}
+
+// run every check, annotating the records in place, and hand back the resolver
+// the checks used; they leave IDs and needs alone, so it stays valid
+fn check_records(
+    items: &mut [Item],
+    forwards: &mut [Forward],
+    problems: &mut Vec<Problem>,
+) -> Resolver {
     let resolver = build_resolver(items);
     let revisions = RevisionsByKey::record(items);
 
@@ -583,6 +632,7 @@ pub fn analyze(items: &mut [Item], forwards: &mut [Forward], problems: &mut Vec<
     }
 
     mark_deep_coverage(items, &resolver, &forward_targets);
+    resolver
 }
 
 #[cfg(test)]

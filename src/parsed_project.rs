@@ -17,6 +17,7 @@ use crate::parse_spec::spec_parser_for;
 use crate::paths::extension_of;
 
 /// Everything the input files declare, in file order, before any analysis.
+#[derive(Default)]
 pub(crate) struct ParsedProject {
     items: Vec<Item>,
     forwards: Vec<Forward>,
@@ -26,27 +27,23 @@ pub(crate) struct ParsedProject {
 impl ParsedProject {
     /// Collect, read and parse every input file under the given paths.
     pub(crate) fn load(paths: &[String]) -> Result<Self, UsageError> {
-        let mut project = Self {
-            items: Vec::new(),
-            forwards: Vec::new(),
-            problems: Vec::new(),
-        };
+        let mut project = Self::default();
         for file in &collect_files(paths)? {
             let bytes = std::fs::read(file)
                 .map_err(|error| UsageError(format!("cannot read {file}: {error}")))?;
-            let text = decode(&bytes);
-            let ext = extension_of(file);
-            // a file has one role: its spec parser when the format has one, the
-            // code tag scanner otherwise
-            let parse = spec_parser_for(&ext).unwrap_or(parse_code as _);
-            project.items.extend(parse(
-                file,
-                &text,
-                &mut project.problems,
-                &mut project.forwards,
-            ));
+            project.add_source(file, &decode(&bytes));
         }
         Ok(project)
+    }
+
+    /// Parse one input file's text and append what it declares.
+    pub(crate) fn add_source(&mut self, file: &str, text: &str) {
+        let ext = extension_of(file);
+        // a file has one role: its spec parser when the format has one, the
+        // code tag scanner otherwise
+        let parse = spec_parser_for(&ext).unwrap_or(parse_code as _);
+        self.items
+            .extend(parse(file, text, &mut self.problems, &mut self.forwards));
     }
 
     /// Keep the spec items carrying any of the tags, `_` standing for untagged
