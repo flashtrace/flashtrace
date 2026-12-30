@@ -229,14 +229,12 @@ impl<'run> Renderer<'run> {
     }
 
     // full item list for --verbose: every item with status and trace edges,
-    // in the documented location order, which groups them by file, then line
+    // in the documented location order: files are parsed in that order, and both
+    // parsers yield a file's items by line, then character
     fn render_verbose(&self, out: &mut Vec<String>) {
         let resolver = build_resolver(self.items);
-        let mut sorted: Vec<usize> = (0..self.items.len()).collect();
-        sorted.sort_by(|&a, &b| self.items[a].location.cmp(&self.items[b].location));
         let mut previous_file: Option<&str> = None;
-        for index in &sorted {
-            let item = &self.items[*index];
+        for (index, item) in self.items.iter().enumerate() {
             if previous_file.is_some() && previous_file != Some(item.location.file.as_str()) {
                 out.push(String::new());
             }
@@ -250,10 +248,10 @@ impl<'run> Renderer<'run> {
             let location = self.dim_location(&item.location);
             let tag = styled_tag(item, &self.style);
             out.push(format!("{mark} {id}{title}  {location}  {tag}"));
-            out.extend(self.edge_lines(*index, &resolver));
+            out.extend(self.edge_lines(index, &resolver));
             out.extend(self.defect_lines(item));
         }
-        if !sorted.is_empty() {
+        if !self.items.is_empty() {
             out.push(String::new());
         }
     }

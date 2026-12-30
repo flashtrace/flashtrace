@@ -635,6 +635,146 @@ fn verbose_groups_items_by_file_then_line_with_a_blank_line_between_files() {
     assert!(text.contains("req:two#1  a.md:5  [deep-covered]\n\n\u{2714} req:three#1"));
 }
 
+// a working directory `m` beside a directory `z`: by absolute path m/m.md comes
+// first, by the documented relative path ../z/z.md does
+fn with_input_outside_the_working_directory(name: &str, inside: &str, outside: &str) -> Project {
+    let project = with_project(name, &[]);
+    write_project_file(&project, "m/m.md", inside);
+    write_project_file(&project, "z/z.md", outside);
+    project
+}
+
+fn run_inside_and_outside(project: &Project, options: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_flashtrace"))
+        .args(options)
+        .args([".", "../z"])
+        .current_dir(project.0.join("m"))
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn the_default_report_orders_files_by_their_relative_path() {
+    // given
+    let project = with_input_outside_the_working_directory(
+        "relative-order-default",
+        "`req:inside#1`\n\nNeeds: impl:missing#1\n\n[req:gone-inside#1 --> req:inside#1]\n",
+        "`req:outside#1`\n\nNeeds: impl:missing#1\n\n[req:gone-outside#1 --> req:outside#1]\n",
+    );
+
+    // when
+    let result = run_inside_and_outside(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1));
+    let text = stdout(&result).replace('\\', "/");
+    let positions = [
+        "req:outside#1  ../z/z.md:1",
+        "req:inside#1  m.md:1",
+        "  ../z/z.md:5",
+        "  m.md:5",
+    ]
+    .map(|expected| text.find(expected).expect(expected));
+    assert!(positions.is_sorted(), "{text}");
+}
+
+#[test]
+fn verbose_orders_files_by_their_relative_path() {
+    // given
+    let project = with_input_outside_the_working_directory(
+        "relative-order-verbose",
+        "`req:inside#1`\n",
+        "`req:outside#1`\n",
+    );
+
+    // when
+    let result = run_inside_and_outside(&project, &["-v"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0));
+    let text = stdout(&result).replace('\\', "/");
+    assert!(
+        text.starts_with(
+            "\u{2714} req:outside#1  ../z/z.md:1  [deep-covered]\n\n\
+             \u{2714} req:inside#1  m.md:1  [deep-covered]\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_effective_one_of_duplicate_forwardings_is_the_first_by_relative_path() {
+    // given
+    let project = with_input_outside_the_working_directory(
+        "relative-order-forwarding",
+        "`req:source#1`\n\n`req:inside#1`\n\n[req:source#1 --> req:inside#1]\n",
+        "`req:outside#1`\n\n[req:source#1 --> req:outside#1]\n",
+    );
+
+    // when
+    let result = run_inside_and_outside(&project, &["--json"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    let forwards: Vec<(&str, bool)> = report["forwards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|forward| {
+            (
+                forward["to"].as_str().unwrap(),
+                forward["effective"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(forwards, [("req:outside#1", true), ("req:inside#1", false)]);
+}
+
+#[test]
+fn the_text_report_orders_problems_by_relative_path_then_line() {
+    // given
+    // the table problem is found before the heading above it, and a missing
+    // forwarding source only after every file is parsed
+    let project = with_input_outside_the_working_directory(
+        "relative-order-problems",
+        "`req:heading#1`\n===\n\n| Name |\n| --- |\n| `req:cell#1` |\n",
+        "[req:gone#1 --> req:missing#1]\n",
+    );
+
+    // when
+    let result = run_inside_and_outside(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1));
+    let text = stdout(&result).replace('\\', "/");
+    let locations: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with('\u{26a0}'))
+        .map(|line| line.rsplit("  ").next().unwrap())
+        .collect();
+    assert_eq!(locations, ["../z/z.md:1", "m.md:1", "m.md:6"], "{text}");
+}
+
+// `/` sorts before `A`, the Windows separator `\` after it
+#[test]
+fn verbose_orders_files_as_if_separated_by_forward_slashes() {
+    // given
+    let project = with_project("separator-order", &[]);
+    write_project_file(&project, "docs/x.md", "`req:nested#1`\n");
+    write_project_file(&project, "docsA/y.md", "`req:sibling#1`\n");
+
+    // when
+    let result = run(&project, &["-v"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0));
+    let text = stdout(&result);
+    let nested = text.find("req:nested#1").unwrap();
+    let sibling = text.find("req:sibling#1").unwrap();
+    assert!(nested < sibling, "{text}");
+}
+
 #[test]
 fn git_ignored_files_are_excluded_outside_a_repository() {
     // given
