@@ -7,8 +7,9 @@
  * `errors` the user-facing error types, `parse_markdown` the Markdown
  * specification parser, `parse_spec` the format dispatch, `languages` the
  * comment grammars per file extension, `parse_code` the comment-aware code
- * tag scanner, `analyze` the coverage analysis and `paths` the lexical path
- * helpers std lacks.
+ * tag scanner, `parsed_project` the loading of the input files and the
+ * selection by tag, `analyze` the coverage analysis and `paths` the lexical
+ * path helpers std lacks.
  */
 
 pub mod analyze;
@@ -22,6 +23,7 @@ pub mod location;
 pub mod parse_code;
 pub mod parse_markdown;
 pub mod parse_spec;
+mod parsed_project;
 pub mod paths;
 pub mod report;
 pub mod report_json;
