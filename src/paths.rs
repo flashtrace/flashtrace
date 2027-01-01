@@ -79,15 +79,24 @@ pub fn relative_to(base: &Path, target: &Path) -> PathBuf {
     relative
 }
 
-/// The spelling a report shows for a file: its path relative to the working
-/// directory, or the file itself when the two coincide.
+/// The spelling every report - text and JSON - shows for a file: its path
+/// relative to the working directory, or the file itself when the two
+/// coincide, with `/` separators on every platform.
 pub fn display_relative(base: &Path, file: &str) -> String {
     let relative = relative_to(base, Path::new(file));
-    if relative.as_os_str().is_empty() {
+    let spelling = if relative.as_os_str().is_empty() {
         file.to_string()
     } else {
         relative.to_string_lossy().into_owned()
-    }
+    };
+    with_forward_slashes(&spelling)
+}
+
+/// The path with every `\` separator spelled `/`, so a report reads the same
+/// on Windows as elsewhere.
+fn with_forward_slashes(path: &str) -> String {
+    // only Windows separates with `\`; elsewhere it is a legal file-name character
+    path.replace(std::path::MAIN_SEPARATOR, "/")
 }
 
 #[cfg(test)]
@@ -231,6 +240,45 @@ mod tests {
 
         // then
         assert_eq!(displayed, "/a/b");
+    }
+
+    #[test]
+    fn with_forward_slashes_keeps_forward_slashes() {
+        // when
+        let spelling = with_forward_slashes("docs/spec.md");
+
+        // then
+        assert_eq!(spelling, "docs/spec.md");
+    }
+
+    #[test]
+    fn with_forward_slashes_respells_only_the_platform_separator() {
+        // when
+        let spelling = with_forward_slashes(r"..\c-like-nested\kt.kt");
+
+        // then
+        let expected = if cfg!(windows) {
+            "../c-like-nested/kt.kt"
+        } else {
+            r"..\c-like-nested\kt.kt"
+        };
+        assert_eq!(spelling, expected);
+    }
+
+    // two segments on Windows, printed with `/`; on POSIX one segment whose
+    // name holds a backslash, printed as it is
+    #[test]
+    fn display_relative_prints_forward_slashes() {
+        // when
+        let displayed = display_relative(Path::new("/a"), r"/a/tests\store.spec.ts");
+
+        // then
+        let expected = if cfg!(windows) {
+            "tests/store.spec.ts"
+        } else {
+            r"tests\store.spec.ts"
+        };
+        assert_eq!(displayed, expected);
     }
 
     #[cfg(windows)]
