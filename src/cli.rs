@@ -12,11 +12,11 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::process::ExitCode;
 
-use crate::analyze::analyze;
+use crate::analyze::{analyze_project, is_clean};
 use crate::errors::UsageError;
 use crate::parsed_project::ParsedProject;
-use crate::report::report;
-use crate::report_json::report_json;
+use crate::report::report_analysis;
+use crate::report_json::report_analysis_json;
 
 const HELP: &str = "Usage: flashtrace [options] [--] [directory-or-file ...]
 
@@ -239,21 +239,13 @@ fn main_flow(options: &Options) -> Result<bool, UsageError> {
     if let Some(tags) = &options.tags {
         project.select_tags(tags);
     }
-    let (mut items, mut forwards, mut problems) = project.into_parts();
-
-    analyze(&mut items, &mut forwards, &mut problems);
+    let analysis = analyze_project(project);
     let cwd = std::env::current_dir().expect("the process has a working directory");
-    let clean = match options.format {
-        Format::Json => report_json(
-            &items,
-            &forwards,
-            &problems,
-            &cwd,
-            env!("CARGO_PKG_VERSION"),
-        ),
-        Format::Text => report(&items, &problems, &cwd, options.verbose),
-    };
-    Ok(clean)
+    match options.format {
+        Format::Json => report_analysis_json(&analysis, &cwd, env!("CARGO_PKG_VERSION")),
+        Format::Text => report_analysis(&analysis, &cwd, options.verbose),
+    }
+    Ok(is_clean(&analysis.summary))
 }
 
 /// Run the CLI: parse, trace, report. Returns the process exit code for main

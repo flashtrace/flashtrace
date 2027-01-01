@@ -12,13 +12,13 @@
 use std::collections::HashSet;
 use std::fmt::{Debug, Display};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde_json::Value;
 
-use flashtrace::analyze::analyze;
-use flashtrace::parse_code::parse_code;
-use flashtrace::parse_markdown::parse_markdown;
-use flashtrace::report_json::{build_report_document, serialize_report_document};
+mod common;
+
+use common::TempDirectory;
 
 fn repo_path(relative: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(relative)
@@ -548,7 +548,8 @@ fn check_locations(errors: &mut Vec<String>, document: &Value) {
     }
 }
 
-// every kind of item, edge, defect, void reason and problem in one run
+// every kind of item, edge, defect, void reason and problem in one run of the
+// CLI
 fn build_everything() -> Value {
     let md = [
         "# Titled",
@@ -596,18 +597,19 @@ fn build_everything() -> Value {
         "// [>>utest:orphan#1]",
     ];
 
-    let mut problems = Vec::new();
-    let mut forwards = Vec::new();
-    let mut items = parse_markdown("docs/spec.md", &md.join("\n"), &mut problems, &mut forwards);
-    items.extend(parse_code(
-        "src/impl.js",
-        &code.join("\n"),
-        &mut problems,
-        &mut forwards,
-    ));
-    analyze(&mut items, &mut forwards, &mut problems);
-    let document = build_report_document(&items, &forwards, &problems, Path::new(""), "9.9.9");
-    serde_json::from_str(&serialize_report_document(&document)).unwrap()
+    let project = TempDirectory::create("flashtrace-report-schema");
+    for (file, lines) in [("docs/spec.md", &md[..]), ("src/impl.js", &code[..])] {
+        let path = project.path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, lines.join("\n")).unwrap();
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_flashtrace"))
+        .args(["--json", "docs", "src"])
+        .current_dir(project.path())
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
 }
 
 #[test]
