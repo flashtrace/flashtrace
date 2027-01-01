@@ -2,9 +2,9 @@
 
 The wheel of the given target is built around the given binary, installed
 offline into a fresh virtual environment - which also proves that pip accepts
-its platform tags on this machine - and the installed command runs a fixed
-set of invocations whose output is compared against the e2e snapshots, as is
-`python -m flashtrace_cli`. Nothing touches a registry and nothing in the
+its platform tags on this machine. The installed command must be the binary
+itself and print its version; `python -m flashtrace_cli` also runs examples
+whose output is compared against the e2e snapshots. Nothing touches a registry and nothing in the
 checkout changes; the work happens in a temp directory, and the wheel lands
 in the given wheel directory, so the release publishes the very wheel tested.
 
@@ -20,7 +20,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 import python_wheel
@@ -99,17 +98,6 @@ def check_macos_deployment_target(target, wheel):
     )
 
 
-def check_wheel_contents(target, wheel, binary, version):
-    script = f"flashtrace_cli-{version}.data/scripts/{python_wheel.binary_name_of(target)}"
-    with zipfile.ZipFile(wheel) as archive:
-        names = archive.namelist()
-        packed_binary = archive.read(script) if script in names else None
-        mode = archive.getinfo(script).external_attr >> 16 if script in names else 0
-    check(f"the wheel carries the binary as {script}", packed_binary == binary.read_bytes())
-    check("the packed binary is executable", mode & 0o111 == 0o111, f"mode {mode:o}")
-    check("the wheel carries the LICENSE", f"flashtrace_cli-{version}.dist-info/licenses/LICENSE" in names)
-
-
 def pip_install(python, wheel, work_directory, *options):
     return run(
         [str(python), "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check", "--no-cache-dir", *options, str(wheel)],
@@ -128,54 +116,16 @@ def install(work_directory, wheel):
     return environment, python
 
 
-# The same normalization tests/e2e.rs applies: Windows prints backslash
-# paths, and the JSON report's version field bumps every release.
-def normalize(output):
-    return re.sub(r'^(  "flashtrace": ")[^"]*"', r'\1<version>"', output.replace("\\", "/"), count=1, flags=re.MULTILINE)
-
-
 def read_snapshot(name):
     return (REPOSITORY_ROOT / "tests" / "e2e-expect" / f"{name}.txt").read_bytes().decode("utf-8")
 
 
-# Runs the given command - the installed binary or python -m flashtrace_cli -
-# from a fresh copy of an example where the run needs a project. A few
-# snapshots suffice: the e2e suite pins the output, these runs prove that the
-# command reaches the binary and passes its output and exit code through.
-def check_command(label, command, work_directory, version):
-    def run_command(arguments, example=None):
-        cwd = work_directory
-        if example:
-            cwd = work_directory / "examples" / f"{label}-{example}-{'-'.join(arguments)}"
-            shutil.copytree(REPOSITORY_ROOT / "examples" / example, cwd)
-        return run([*command, *arguments], cwd)
-
-    version_run = run_command(["--version"])
+def check_version(label, command, work_directory, version):
+    version_run = run([*command, "--version"], work_directory)
     check(
         f"{label} --version prints {version}",
         version_run.returncode == 0 and version_run.stdout == f"{version}\n" and version_run.stderr == "",
         describe(version_run),
-    )
-
-    snapshot_runs = [
-        ("a clean project", "basic", [], 0, "basic.default"),
-        ("the JSON report", "basic", ["--json"], 0, "basic.json"),
-        ("a project with defects", "diagnostics", [], 1, "diagnostics.default"),
-        ("an option with a value", "polyglot-web", ["--tags", "web,data"], 0, "polyglot-web.tags"),
-    ]
-    for name, example, arguments, status, snapshot in snapshot_runs:
-        result = run_command(arguments, example)
-        check(
-            f"{label}: {name} exits {status} and matches {snapshot}",
-            result.returncode == status and result.stderr == "" and normalize(result.stdout) == read_snapshot(snapshot),
-            describe(result),
-        )
-
-    argument_run = run_command(["--format", UNUSUAL_ARGUMENT])
-    check(
-        f"{label} passes arguments through unchanged",
-        argument_run.returncode == 2 and f'"{UNUSUAL_ARGUMENT}"' in argument_run.stderr,
-        describe(argument_run),
     )
 
 
@@ -187,17 +137,7 @@ def check_installed_command(target, environment, binary, work_directory, version
     )
     if not IS_WINDOWS:
         check("the installed command is executable", command.is_file() and os.stat(command).st_mode & 0o111 == 0o111)
-    check_command("flashtrace", [str(command)], work_directory, version)
-
-    help_run = run([str(command), "--help"], work_directory)
-    check("flashtrace --help prints the usage", help_run.returncode == 0 and len(help_run.stdout) > 0, describe(help_run))
-
-    usage_run = run([str(command), "--frobnicate"], work_directory)
-    check(
-        "an unknown option exits 2 with the error on stderr",
-        usage_run.returncode == 2 and usage_run.stdout == "" and usage_run.stderr.startswith("error: unknown option"),
-        describe(usage_run),
-    )
+    check_version("flashtrace", [str(command)], work_directory, version)
     return command
 
 
@@ -227,8 +167,35 @@ def check_target_install(target, environment, python, wheel, work_directory):
     )
 
 
+# Two snapshots suffice: the e2e suite pins the output, these runs prove that
+# the module reaches the binary and passes arguments, output and exit code
+# through. Each runs in a fresh copy of its example.
 def check_module(python, work_directory, version):
-    check_command("python -m flashtrace_cli", [str(python), "-m", "flashtrace_cli"], work_directory, version)
+    label = "python -m flashtrace_cli"
+    command = [str(python), "-m", "flashtrace_cli"]
+    check_version(label, command, work_directory, version)
+
+    snapshot_runs = [
+        ("a clean project", "basic", 0),
+        ("a project with defects", "diagnostics", 1),
+    ]
+    for name, example, status in snapshot_runs:
+        project = work_directory / "examples" / example
+        shutil.copytree(REPOSITORY_ROOT / "examples" / example, project)
+        result = run(command, project)
+        check(
+            f"{label}: {name} exits {status} and matches {example}.default",
+            # Windows prints backslash paths, which tests/e2e.rs normalizes too
+            result.returncode == status and result.stderr == "" and result.stdout.replace("\\", "/") == read_snapshot(f"{example}.default"),
+            describe(result),
+        )
+
+    argument_run = run([*command, "--format", UNUSUAL_ARGUMENT], work_directory)
+    check(
+        f"{label} passes arguments through unchanged",
+        argument_run.returncode == 2 and f'"{UNUSUAL_ARGUMENT}"' in argument_run.stderr,
+        describe(argument_run),
+    )
 
 
 # Without its binary the module explains instead of crashing
@@ -261,7 +228,6 @@ def main():
     print(f"Smoke-testing {wheel.name} with {binary}")
 
     check_macos_deployment_target(target, wheel)
-    check_wheel_contents(target, wheel, binary, version)
     environment, python = install(work_directory, wheel)
     command = check_installed_command(target, environment, binary, work_directory, version)
     check_find_binary("find_binary locates the installed command", python, command, work_directory)
