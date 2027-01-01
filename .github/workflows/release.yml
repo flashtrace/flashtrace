@@ -761,11 +761,13 @@ jobs:
           packages-dir: unpublished-wheels/
 
       # OIDC trusted publishing requires npm >= 11.5.1, which Node 24 bundles,
-      # so this credential-bearing job installs no npm of its own.
+      # so this credential-bearing job installs no npm of its own. Nor does it
+      # restore a cache, which another workflow run could have poisoned.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
 
       # Each platform package receives its binary, mode restored, and
       # publishes before the main package: the launcher's optionalDependencies
