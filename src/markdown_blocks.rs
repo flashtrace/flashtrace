@@ -829,63 +829,28 @@ mod tests {
     // HTML blocks
 
     #[test]
-    fn a_raw_element_hides_fences_past_blank_lines_until_its_end_tag() {
+    fn an_html_block_with_an_end_marker_lasts_until_it() {
         // given
-        let lines = ["<PRE class='x'>", "", "```", "</pre>", "```"];
+        // (block, opening line, end marker)
+        let cases = [
+            ("pre element", "<PRE class='x'>", "</pre>"),
+            ("script element", "<script>", "</script>"),
+            ("style element", "<style>", "</style>"),
+            ("textarea element", "<textarea>", "</textarea>"),
+            ("upper-case end tag", "<pre>", "</PRE>"),
+            ("comment", "<!-- text", "-->"),
+            ("processing instruction", "<?php", "?>"),
+            ("declaration", "<!DOCTYPE", ">"),
+            ("CDATA section", "<![CDATA[", "]]>"),
+        ];
 
-        // when
-        let contexts = contexts(&lines);
+        for (block, opening_line, end_marker) in cases {
+            // when
+            let contexts = contexts(&[opening_line, "", "```", end_marker, "```"]);
 
-        // then
-        assert_eq!(contexts, "NNNNF");
-    }
-
-    #[test]
-    fn a_comment_hides_fences_until_its_end_marker() {
-        // given
-        let lines = ["<!-- text", "", "```", "-->", "```"];
-
-        // when
-        let contexts = contexts(&lines);
-
-        // then
-        assert_eq!(contexts, "NNNNF");
-    }
-
-    #[test]
-    fn a_processing_instruction_hides_fences_until_its_end_marker() {
-        // given
-        let lines = ["<?php", "", "```", "?>", "```"];
-
-        // when
-        let contexts = contexts(&lines);
-
-        // then
-        assert_eq!(contexts, "NNNNF");
-    }
-
-    #[test]
-    fn a_declaration_hides_fences_until_its_end_marker() {
-        // given
-        let lines = ["<!DOCTYPE", "", "```", ">", "```"];
-
-        // when
-        let contexts = contexts(&lines);
-
-        // then
-        assert_eq!(contexts, "NNNNF");
-    }
-
-    #[test]
-    fn a_cdata_section_hides_fences_until_its_end_marker() {
-        // given
-        let lines = ["<![CDATA[", "", "```", "]]>", "```"];
-
-        // when
-        let contexts = contexts(&lines);
-
-        // then
-        assert_eq!(contexts, "NNNNF");
+            // then
+            assert_eq!(contexts, "NNNNF", "{block}");
+        }
     }
 
     #[test]
