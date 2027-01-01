@@ -11,6 +11,8 @@
  * rather than the Unicode-aware `\d`.
  */
 
+use std::cmp::Ordering;
+use std::hash::{Hash, Hasher};
 use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
@@ -32,6 +34,11 @@ const WILDCARD_SRC: &str = r"(?:[0-9]+\.){0,2}[x*]";
 fn rev_ref_src() -> String {
     format!("(?:{WILDCARD_SRC}|{REV_SRC})")
 }
+
+static REV_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^{REV_SRC}$")).unwrap());
+
+static REV_REF_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("^{}$", rev_ref_src())).unwrap());
 
 pub fn id_src() -> String {
     format!(r"([A-Za-z]+):(?:((?:{SEGMENT_SRC}/)*{SEGMENT_SRC})/)?({SEGMENT_SRC})#({REV_SRC})")
@@ -158,15 +165,20 @@ fn canonical_layer(layer: &str) -> &str {
     if stripped.is_empty() { "0" } else { stripped }
 }
 
+// the three layers of a concrete revision in canonical form, omitted ones zero
+fn canonical_layers(rev: &str) -> [&str; 3] {
+    let mut layers = ["0"; 3];
+    for (canonical, layer) in layers.iter_mut().zip(rev.split('.')) {
+        *canonical = canonical_layer(layer);
+    }
+    layers
+}
+
 /// Canonical form of a concrete revision: exactly three layers, leading zeros
 /// dropped - the SemVer identity under which 2.4, 2.4.0 and 2.04 are all
 /// 2.4.0. Not defined for wildcard revisions (a wildcard layer is no number).
 pub fn canonical_rev(rev: &str) -> String {
-    let mut layers: Vec<&str> = rev.split('.').map(canonical_layer).collect();
-    while layers.len() < 3 {
-        layers.push("0");
-    }
-    layers.join(".")
+    canonical_layers(rev).join(".")
 }
 
 /// Canonical form of a concrete ID: its revision in canonical form. Exact-ID
@@ -180,24 +192,19 @@ pub fn canonical_id(id: &str) -> String {
 
 // two canonical layers compared as the numbers they spell: with leading zeros
 // gone, the longer number is the larger and equal lengths compare bytewise
-fn compare_layer(a: &str, b: &str) -> std::cmp::Ordering {
+fn compare_layer(a: &str, b: &str) -> Ordering {
     a.len().cmp(&b.len()).then_with(|| a.cmp(b))
 }
 
 /// Order two concrete revisions: compare their canonical three-layer forms
 /// numerically, layer by layer; SemVer-equal revisions compare equal.
-pub fn compare_rev(a: &str, b: &str) -> std::cmp::Ordering {
-    let canonical_a = canonical_rev(a);
-    let canonical_b = canonical_rev(b);
-    let mut layers_a = canonical_a.split('.');
-    let mut layers_b = canonical_b.split('.');
-    for _ in 0..3 {
-        let ordering = compare_layer(layers_a.next().unwrap(), layers_b.next().unwrap());
-        if ordering != std::cmp::Ordering::Equal {
-            return ordering;
-        }
-    }
-    std::cmp::Ordering::Equal
+pub fn compare_rev(a: &str, b: &str) -> Ordering {
+    canonical_layers(a)
+        .into_iter()
+        .zip(canonical_layers(b))
+        .map(|(layer_a, layer_b)| compare_layer(layer_a, layer_b))
+        .find(|ordering| ordering.is_ne())
+        .unwrap_or(Ordering::Equal)
 }
 
 fn is_wildcard_layer(layer: &str) -> bool {
@@ -217,23 +224,85 @@ pub fn is_wildcard_rev(rev: &str) -> bool {
 /// match every revision). Each wildcard layer matches any number; numeric
 /// layers must be numerically equal.
 pub fn rev_matches(pattern: &str, concrete: &str) -> bool {
-    let mut pattern_layers: Vec<&str> = pattern.split('.').collect();
-    while pattern_layers.len() < 3 {
-        let last_is_wildcard = is_wildcard_layer(pattern_layers.last().unwrap());
-        pattern_layers.push(if last_is_wildcard { "x" } else { "0" });
-    }
-    let concrete_rev = canonical_rev(concrete);
-    let mut concrete_layers = concrete_rev.split('.');
-    for pattern_layer in pattern_layers {
-        let concrete_layer = concrete_layers.next().unwrap();
+    let mut pattern_layers = pattern.split('.');
+    for concrete_layer in canonical_layers(concrete) {
+        let pattern_layer = pattern_layers.next().unwrap_or("0");
         if is_wildcard_layer(pattern_layer) {
-            continue;
+            return true;
         }
-        if canonical_layer(pattern_layer) != concrete_layer {
+        if compare_layer(canonical_layer(pattern_layer), concrete_layer).is_ne() {
             return false;
         }
     }
     true
+}
+
+/// A concrete revision, checked against the grammar. Equality, hash and order
+/// follow the numbers (2.04 equals 2.4.0, 2.9 sorts before 2.10); `spelling`
+/// is the revision as written.
+#[derive(Debug, Clone)]
+pub struct Revision {
+    spelling: String,
+}
+
+impl Revision {
+    /// None when the text is not a concrete revision
+    pub fn parse(text: &str) -> Option<Self> {
+        REV_RE.is_match(text).then(|| Revision {
+            spelling: text.to_string(),
+        })
+    }
+
+    pub fn spelling(&self) -> &str {
+        &self.spelling
+    }
+}
+
+impl PartialEq for Revision {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+
+impl Eq for Revision {}
+
+impl Hash for Revision {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        canonical_layers(&self.spelling).hash(state);
+    }
+}
+
+impl PartialOrd for Revision {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Revision {
+    fn cmp(&self, other: &Self) -> Ordering {
+        compare_rev(&self.spelling, &other.spelling)
+    }
+}
+
+/// A revision as a need may demand it, checked against the grammar: concrete,
+/// or numeric layers followed by one trailing wildcard layer (x or *).
+#[derive(Debug, Clone)]
+pub struct RevisionPattern {
+    spelling: String,
+}
+
+impl RevisionPattern {
+    /// None when the text is neither a concrete nor a wildcard revision
+    pub fn parse(text: &str) -> Option<Self> {
+        REV_REF_RE.is_match(text).then(|| RevisionPattern {
+            spelling: text.to_string(),
+        })
+    }
+
+    /// Does the pattern admit this revision? See rev_matches.
+    pub fn matches(&self, revision: &Revision) -> bool {
+        rev_matches(&self.spelling, &revision.spelling)
+    }
 }
 
 /// Does a (possibly wildcard) need ID match a concrete item ID? Everything up
@@ -343,7 +412,7 @@ pub fn new_item(id: &str, origin: Origin, file: &str, line: usize, character: us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cmp::Ordering;
+    use std::collections::HashMap;
 
     #[test]
     fn canonical_rev_pads_omitted_layers_with_zeros() {
@@ -480,6 +549,107 @@ mod tests {
 
             // then
             assert_eq!(ordering, expected, "{left} <> {right}");
+        }
+    }
+
+    #[test]
+    fn a_revision_is_found_under_an_equal_spelling_and_keeps_its_own() {
+        // given
+        let written = Revision::parse("2.04").unwrap();
+        let revisions = HashMap::from([(written, "found")]);
+
+        // when
+        let entry = revisions.get_key_value(&Revision::parse("2.4.0").unwrap());
+
+        // then
+        let (revision, value) = entry.unwrap();
+        assert_eq!(*value, "found");
+        assert_eq!(revision.spelling(), "2.04");
+    }
+
+    #[test]
+    fn revisions_sort_by_number() {
+        // given
+        let beyond_integers = format!("2.1{}", "0".repeat(60));
+        let mut revisions: Vec<Revision> = [&beyond_integers, "2.10", "2.9", "10", "2.09.1"]
+            .into_iter()
+            .map(|text| Revision::parse(text).unwrap())
+            .collect();
+
+        // when
+        revisions.sort();
+
+        // then
+        let spellings: Vec<&str> = revisions.iter().map(Revision::spelling).collect();
+        assert_eq!(spellings, ["2.9", "2.09.1", "2.10", &beyond_integers, "10"]);
+    }
+
+    #[test]
+    fn very_long_layers_differing_in_the_last_digit_are_different_revisions() {
+        // given
+        let digits = "9".repeat(60);
+        let lower = Revision::parse(&format!("{digits}8")).unwrap();
+        let higher = Revision::parse(&format!("{digits}9")).unwrap();
+
+        // when
+        let ordering = lower.cmp(&higher);
+
+        // then
+        assert_eq!(ordering, Ordering::Less);
+    }
+
+    #[test]
+    fn a_revision_pattern_matches_by_number() {
+        // given
+        // (pattern, revision, expected)
+        let cases = [
+            ("x", "0", true),
+            ("*", "3.0.9", true),
+            ("02.*", "2.4.1", true),
+            ("02.*", "20.4", false),
+            ("2.3.x", "2.03", true),
+            ("2.3.x", "2.4", false),
+            ("2.04", "2.4.0", true),
+            ("2.04", "2.4.1", false),
+        ];
+
+        for (pattern, revision, expected) in cases {
+            let parsed_pattern = RevisionPattern::parse(pattern).unwrap();
+            let parsed_revision = Revision::parse(revision).unwrap();
+
+            // when
+            let matches = parsed_pattern.matches(&parsed_revision);
+
+            // then
+            assert_eq!(matches, expected, "{pattern} ~ {revision}");
+        }
+    }
+
+    #[test]
+    fn malformed_revision_patterns_are_rejected() {
+        // given
+        let texts = ["", "x.2", "1.x.2", "1.2.3.4", "1.2.3.x", "2.", "v2", "2\n"];
+
+        for text in texts {
+            // when
+            let parsed = RevisionPattern::parse(text);
+
+            // then
+            assert!(parsed.is_none(), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn malformed_and_wildcard_texts_are_no_concrete_revisions() {
+        // given
+        let texts = ["", "x", "2.*", "1.2.3.4", "2.", "\u{0662}"];
+
+        for text in texts {
+            // when
+            let parsed = Revision::parse(text);
+
+            // then
+            assert!(parsed.is_none(), "{text:?}");
         }
     }
 

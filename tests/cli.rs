@@ -312,6 +312,44 @@ const SHALLOW_CHAIN_SPEC: &[&str] = &[
 ];
 
 #[test]
+fn a_wildcard_need_is_covered_by_a_zero_padded_definition_shown_as_written() {
+    // given
+    let project = with_project(
+        "wildcard-zero-padded",
+        &[
+            ("spec.md", &["`req:a#1`", "", "Needs: impl:b#2.4.x"]),
+            ("b.ts", &["// [impl:b#02.04]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &["--verbose"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0));
+    assert!(stdout(&result).contains("needs impl:b#2.4.x (\u{2192} impl:b#02.04)"));
+}
+
+#[test]
+fn the_revision_mismatch_hint_lists_revisions_by_number_as_written() {
+    // given
+    let project = with_project(
+        "mismatch-order",
+        &[
+            ("spec.md", &["`req:a#1`", "", "Needs: impl:b#3.x"]),
+            ("b.ts", &["// [impl:b#2.10]", "// [impl:b#2.09]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1));
+    assert!(stdout(&result).contains("existing revision(s) of impl:b: 2.09, 2.10"));
+}
+
+#[test]
 fn verbose_honors_the_tag_filter_leaving_filtered_out_items_absent() {
     // given
     let project = with_project(

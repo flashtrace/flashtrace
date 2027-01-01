@@ -19,11 +19,14 @@ exactly when their canonical forms are equal:
 
 - `2.4` = `2.4.0` (canonical form `2.4.0`)
 - `2` = `2.0` = `2.0.0`
+- `2.04` = `2.4` (leading zeros do not count)
 - `2.4` ≠ `2.4.1`, `2.4.2`, …
 
 This identity applies everywhere revisions are compared: `Needs` and `Covers`
 entries, forwarding sources and targets, and duplicate detection - defining
 `req:a#2.4` next to `req:a#2.4.0` defines the same ID twice.
+
+Layers compare as numbers of any length, so `2.9` sorts before `2.10`.
 
 ## Wildcard revisions
 

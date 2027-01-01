@@ -16,7 +16,9 @@ use crate::defects::{
     Defect, Problem, cyclic_forwarding, duplicate_forwarding, duplicate_id, orphaned_cover,
     uncovered_forward, uncovered_need, unwanted_cover, unwanted_item,
 };
-use crate::ids::{Forward, Item, Origin, canonical_id, compare_rev, id_matches, key_of};
+use crate::ids::{
+    Forward, Item, Origin, Revision, RevisionPattern, canonical_id, id_matches, key_of, rev_of,
+};
 
 // a String-keyed map iterating in insertion order - used wherever that order
 // reaches the output
@@ -83,7 +85,7 @@ pub struct Resolver {
     by_id: OrderedMap<Vec<usize>>,
     // defined IDs grouped by their key (everything but the revision), so a
     // wildcard need can be resolved against the revisions sharing its key
-    ids_by_key: HashMap<String, Vec<String>>,
+    ids_by_key: HashMap<String, Vec<(Revision, String)>>,
     // item -> the items whose needs resolve to it, wildcard needs included:
     // the inverse of need resolution. Declared needs only - an item wanted
     // solely as a forwarding target has no entry here, so the unwanted check
@@ -104,10 +106,16 @@ impl Resolver {
 
     /// the defined canonical IDs satisfying a (possibly wildcard) reference
     pub fn matches_of(&self, reference: &str) -> Vec<&String> {
-        self.ids_by_key
-            .get(key_of(reference))
-            .map(|ids| ids.iter().filter(|id| id_matches(reference, id)).collect())
-            .unwrap_or_default()
+        let Some(ids) = self.ids_by_key.get(key_of(reference)) else {
+            return Vec::new();
+        };
+        let Some(pattern) = RevisionPattern::parse(rev_of(reference)) else {
+            return Vec::new();
+        };
+        ids.iter()
+            .filter(|(revision, _)| pattern.matches(revision))
+            .map(|(_, id)| id)
+            .collect()
     }
 }
 
@@ -118,12 +126,14 @@ pub fn build_resolver(items: &[Item]) -> Resolver {
             .entry_or_insert_with(&item.canonical_id, Vec::new)
             .push(index);
     }
-    let mut ids_by_key: HashMap<String, Vec<String>> = HashMap::new();
+    let mut ids_by_key: HashMap<String, Vec<(Revision, String)>> = HashMap::new();
     for id in by_id.keys() {
-        ids_by_key
-            .entry(key_of(id).to_string())
-            .or_default()
-            .push(id.clone());
+        if let Some(revision) = Revision::parse(rev_of(id)) {
+            ids_by_key
+                .entry(key_of(id).to_string())
+                .or_default()
+                .push((revision, id.clone()));
+        }
     }
     let mut resolver = Resolver {
         by_id,
@@ -217,15 +227,19 @@ fn displayed_duplicate_id(written_ids: &[&str], canonical: &str) -> String {
 // the sibling revisions recorded per key, in definition order; the hint sorts
 // them SemVer-aware with a stable sort, so SemVer-equal spellings keep that
 // order
-struct RevisionsByKey(HashMap<String, Vec<String>>);
+struct RevisionsByKey(HashMap<String, Vec<Revision>>);
 
 impl RevisionsByKey {
     fn record(items: &[Item]) -> Self {
-        let mut revs_by_key: HashMap<String, Vec<String>> = HashMap::new();
+        let mut revs_by_key: HashMap<String, Vec<Revision>> = HashMap::new();
         for item in items {
+            let Some(revision) = Revision::parse(&item.revision) else {
+                continue;
+            };
             let revs = revs_by_key.entry(item.key.clone()).or_default();
-            if !revs.contains(&item.revision) {
-                revs.push(item.revision.clone());
+            // every spelling is listed, so equal revisions are told apart here
+            if !revs.iter().any(|rev| rev.spelling() == item.revision) {
+                revs.push(revision);
             }
         }
         RevisionsByKey(revs_by_key)
@@ -234,9 +248,12 @@ impl RevisionsByKey {
     // sibling revisions of a key, ascending - the revision-mismatch hint's data
     fn existing_revisions_of(&self, id: &str) -> Option<Vec<String>> {
         self.0.get(key_of(id)).map(|revs| {
-            let mut sorted = revs.clone();
-            sorted.sort_by(|a, b| compare_rev(a, b));
+            let mut sorted: Vec<&Revision> = revs.iter().collect();
+            sorted.sort();
             sorted
+                .into_iter()
+                .map(|rev| rev.spelling().to_string())
+                .collect()
         })
     }
 
