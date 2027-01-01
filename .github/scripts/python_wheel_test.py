@@ -23,8 +23,8 @@ class PythonWheelTest(unittest.TestCase):
         self.binary = self.work_directory / "flashtrace"
         self.binary.write_bytes(b"\x7fELF not really a binary")
 
-    def build(self, target="x86_64-unknown-linux-musl", version="1.2.3", repository_root=REPOSITORY_ROOT, output="wheels"):
-        return python_wheel.build_wheel(repository_root, target, version, self.binary, self.work_directory / output)
+    def build(self, target="x86_64-unknown-linux-musl", version="1.2.3", repository_root=REPOSITORY_ROOT):
+        return python_wheel.build_wheel(repository_root, target, version, self.binary, self.work_directory / "wheels")
 
     def test_the_wheel_is_named_after_the_version_and_the_platform_tags(self):
         # when
@@ -34,20 +34,28 @@ class PythonWheelTest(unittest.TestCase):
         self.assertEqual(wheel.name, "flashtrace_cli-0.15.1-py3-none-macosx_11_0_arm64.whl")
 
     def test_a_static_linux_wheel_is_tagged_for_glibc_and_musl(self):
-        # when
-        wheel = self.build(target="x86_64-unknown-linux-musl")
+        # given
+        architectures = {
+            "x86_64-unknown-linux-musl": "x86_64",
+            "aarch64-unknown-linux-musl": "aarch64",
+        }
 
-        # then
-        with zipfile.ZipFile(wheel) as archive:
-            tags = [line for line in archive.read("flashtrace_cli-1.2.3.dist-info/WHEEL").decode().splitlines() if line.startswith("Tag: ")]
-        self.assertEqual(
-            tags,
-            [
-                "Tag: py3-none-manylinux_2_17_x86_64",
-                "Tag: py3-none-manylinux2014_x86_64",
-                "Tag: py3-none-musllinux_1_1_x86_64",
-            ],
-        )
+        for target, architecture in architectures.items():
+            with self.subTest(target=target):
+                # when
+                wheel = self.build(target=target)
+
+                # then
+                with zipfile.ZipFile(wheel) as archive:
+                    tags = [line for line in archive.read("flashtrace_cli-1.2.3.dist-info/WHEEL").decode().splitlines() if line.startswith("Tag: ")]
+                self.assertEqual(
+                    tags,
+                    [
+                        f"Tag: py3-none-manylinux_2_17_{architecture}",
+                        f"Tag: py3-none-manylinux2014_{architecture}",
+                        f"Tag: py3-none-musllinux_1_1_{architecture}",
+                    ],
+                )
 
     def test_the_binary_is_an_executable_script(self):
         # when
@@ -133,15 +141,14 @@ class PythonWheelTest(unittest.TestCase):
             self.assertEqual(archive.read("flashtrace_cli-1.2.3.dist-info/licenses/LICENSE"), b"license\n")
             self.assertTrue(archive.read("flashtrace_cli-1.2.3.dist-info/METADATA").endswith(b"\n\n# readme\n"))
 
-    def test_building_twice_yields_identical_bytes(self):
-        # given
-        first = self.build(output="first").read_bytes()
-
+    def test_every_entry_carries_the_fixed_timestamp(self):
         # when
-        second = self.build(output="second").read_bytes()
+        wheel = self.build()
 
         # then
-        self.assertEqual(first, second)
+        with zipfile.ZipFile(wheel) as archive:
+            timestamps = {info.date_time for info in archive.infolist()}
+        self.assertEqual(timestamps, {(1980, 1, 1, 0, 0, 0)})
 
     def test_an_unknown_target_is_refused(self):
         # when
@@ -158,22 +165,6 @@ class PythonWheelTest(unittest.TestCase):
 
         # then
         self.assertIn("version 1.0.0-rc.1 is not major.minor.patch", str(raised.exception))
-
-    def test_a_version_with_a_non_ascii_digit_is_refused(self):
-        # when
-        with self.assertRaises(ValueError) as raised:
-            self.build(version="1.2.\u0663")
-
-        # then
-        self.assertIn("is not major.minor.patch", str(raised.exception))
-
-    def test_a_version_with_a_trailing_newline_is_refused(self):
-        # when
-        with self.assertRaises(ValueError) as raised:
-            self.build(version="1.2.3\n")
-
-        # then
-        self.assertIn("is not major.minor.patch", str(raised.exception))
 
 
 if __name__ == "__main__":

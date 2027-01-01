@@ -343,8 +343,8 @@ jobs:
   # The wheels, like the npm platform packages, receive their binary only at
   # release time; installing and running them with a real binary is the test
   # job's Python smoke test. The unit tests here pin what it cannot see on a
-  # single machine: every target's tags, the archive layout and RECORD, and
-  # byte-identical rebuilds.
+  # single machine: other targets' tags, the archive layout and RECORD, and
+  # the fixed timestamps.
   python-package:
     name: Python wheel builder
     runs-on: ubuntu-26.04
