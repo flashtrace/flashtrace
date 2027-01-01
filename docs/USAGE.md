@@ -5,6 +5,23 @@ that references them. It is available as a native binary with no runtime
 dependencies for Windows, Linux and macOS on x64 and ARM64. It is also
 published as an npm package for Node.js 18 or later.
 
+## Verifying a download
+
+The release archives carry a signed build provenance attestation, which proves
+that flashtrace's release workflow produced them. Check a downloaded archive
+with the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify <archive> --repo flashtrace/flashtrace --signer-workflow flashtrace/flashtrace/.github/workflows/release.yml
+```
+
+Older releases (<= 0.18.0) predate the build provenance. For those, check that
+the archive is the one published in the release:
+
+```sh
+gh release verify-asset <tag> <archive> --repo flashtrace/flashtrace
+```
+
 ## Running
 
 ```sh
