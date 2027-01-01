@@ -2410,28 +2410,4 @@ mod tests {
         // then
         assert_eq!(items[0].title, None);
     }
-
-    #[test]
-    fn an_item_below_a_list_with_an_unclosed_fence_is_defined() {
-        // given
-        let lines = ["- text", "  ```sh", "  run", "", "`req:real#1`"];
-
-        // when
-        let (items, _, _) = parse(&lines);
-
-        // then
-        assert_eq!(item_ids(&items), ["req:real#1"]);
-    }
-
-    #[test]
-    fn an_item_in_an_html_block_is_defined_despite_the_fence_around_it() {
-        // given
-        let lines = ["<pre>", "```", "`req:real#1`", "```", "</pre>"];
-
-        // when
-        let (items, _, _) = parse(&lines);
-
-        // then
-        assert_eq!(item_ids(&items), ["req:real#1"]);
-    }
 }

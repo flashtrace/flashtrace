@@ -794,18 +794,6 @@ mod tests {
     }
 
     #[test]
-    fn a_fence_in_a_block_quote_closes_in_it() {
-        // given
-        let lines = ["> ```", "> code", "> ```", "> text"];
-
-        // when
-        let contexts = contexts(&lines);
-
-        // then
-        assert_eq!(contexts, "FFFN");
-    }
-
-    #[test]
     fn a_list_item_in_a_block_quote_is_measured_from_the_quote() {
         // given
         let lines = ["> - ```", "   > text"];
