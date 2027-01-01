@@ -566,11 +566,11 @@ jobs:
       # Signed proof that this workflow produced these archives. The release
       # attestation GitHub adds to an immutable release proves only that they
       # are the published ones. Attested here rather than in the build jobs,
-      # which run repository code and so get no id-token. The provenance names the merge commit that triggered the
-      # run, not the release commit, which did not exist yet: verify against
-      # the workflow (docs/USAGE.md), not the tag. A retry attests the same
-      # bytes once more, which is harmless. The npm packages carry the
-      # provenance npm adds on trusted publishing.
+      # which run repository code and so get no id-token. The provenance names
+      # the merge commit that triggered the run, not the release commit, which
+      # did not exist yet: verify against the workflow (docs/USAGE.md), not
+      # the tag. A retry attests the same bytes once more, which is harmless.
+      # The npm packages carry the provenance npm adds on trusted publishing.
       - name: Attest the build provenance of the archives
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
