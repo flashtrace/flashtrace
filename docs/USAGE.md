@@ -15,9 +15,12 @@ with the [GitHub CLI](https://cli.github.com/):
 gh attestation verify <archive> --repo flashtrace/flashtrace --signer-workflow flashtrace/flashtrace/.github/workflows/release.yml
 ```
 
-Older releases (<= 0.18.0) predate the attestations. For those, `SHA256SUMS` on
-the release page still detects a corrupted download, but does not prove its
-origin.
+Older releases (<= 0.18.0) predate the build provenance. For those, check that
+the archive is the one published in the release:
+
+```sh
+gh release verify-asset <tag> <archive> --repo flashtrace/flashtrace
+```
 
 ## Running
 
