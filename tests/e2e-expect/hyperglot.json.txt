@@ -1276,6 +1276,64 @@
       ]
     },
     {
+      "id": "impl:c-like/jenkinsfile-name-line#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "c-like/Jenkinsfile",
+        "line": 2,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:c-like/jenkinsfile-name#1",
+          "location": {
+            "file": "c-like/spec.md",
+            "line": 146,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:c-like/jenkinsfile-name-block#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "c-like/Jenkinsfile",
+        "line": 5,
+        "character": 4
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:c-like/jenkinsfile-name#1",
+          "location": {
+            "file": "c-like/spec.md",
+            "line": 146,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "impl:c-like/c-line#1",
       "title": null,
       "origin": "code",
@@ -1298,7 +1356,7 @@
           "id": "req:c-like/c#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 43,
+            "line": 44,
             "character": 1
           }
         }
@@ -1327,7 +1385,7 @@
           "id": "req:c-like/c#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 43,
+            "line": 44,
             "character": 1
           }
         }
@@ -1356,7 +1414,7 @@
           "id": "req:c-like/cc#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 49,
+            "line": 50,
             "character": 1
           }
         }
@@ -1385,7 +1443,7 @@
           "id": "req:c-like/cc#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 49,
+            "line": 50,
             "character": 1
           }
         }
@@ -1414,7 +1472,7 @@
           "id": "req:c-like/cjs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 55,
+            "line": 56,
             "character": 1
           }
         }
@@ -1443,7 +1501,7 @@
           "id": "req:c-like/cjs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 55,
+            "line": 56,
             "character": 1
           }
         }
@@ -1472,7 +1530,7 @@
           "id": "req:c-like/cpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 61,
+            "line": 62,
             "character": 1
           }
         }
@@ -1501,7 +1559,7 @@
           "id": "req:c-like/cpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 61,
+            "line": 62,
             "character": 1
           }
         }
@@ -1530,7 +1588,7 @@
           "id": "req:c-like/cs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 67,
+            "line": 68,
             "character": 1
           }
         }
@@ -1559,7 +1617,7 @@
           "id": "req:c-like/cs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 67,
+            "line": 68,
             "character": 1
           }
         }
@@ -1588,7 +1646,7 @@
           "id": "req:c-like/cts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 73,
+            "line": 74,
             "character": 1
           }
         }
@@ -1617,7 +1675,7 @@
           "id": "req:c-like/cts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 73,
+            "line": 74,
             "character": 1
           }
         }
@@ -1646,7 +1704,7 @@
           "id": "req:c-like/cxx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 79,
+            "line": 80,
             "character": 1
           }
         }
@@ -1675,7 +1733,7 @@
           "id": "req:c-like/cxx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 79,
+            "line": 80,
             "character": 1
           }
         }
@@ -1704,7 +1762,7 @@
           "id": "req:c-like/dart#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 85,
+            "line": 86,
             "character": 1
           }
         }
@@ -1733,7 +1791,7 @@
           "id": "req:c-like/dart#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 85,
+            "line": 86,
             "character": 1
           }
         }
@@ -1762,7 +1820,7 @@
           "id": "req:c-like/go#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 91,
+            "line": 92,
             "character": 1
           }
         }
@@ -1791,7 +1849,7 @@
           "id": "req:c-like/go#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 91,
+            "line": 92,
             "character": 1
           }
         }
@@ -1820,7 +1878,7 @@
           "id": "req:c-like/gradle#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 97,
+            "line": 98,
             "character": 1
           }
         }
@@ -1849,7 +1907,7 @@
           "id": "req:c-like/gradle#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 97,
+            "line": 98,
             "character": 1
           }
         }
@@ -1878,7 +1936,7 @@
           "id": "req:c-like/groovy#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 103,
+            "line": 104,
             "character": 1
           }
         }
@@ -1907,7 +1965,7 @@
           "id": "req:c-like/groovy#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 103,
+            "line": 104,
             "character": 1
           }
         }
@@ -1936,7 +1994,7 @@
           "id": "req:c-like/h#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 109,
+            "line": 110,
             "character": 1
           }
         }
@@ -1965,7 +2023,7 @@
           "id": "req:c-like/h#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 109,
+            "line": 110,
             "character": 1
           }
         }
@@ -1994,7 +2052,7 @@
           "id": "req:c-like/hpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 115,
+            "line": 116,
             "character": 1
           }
         }
@@ -2023,7 +2081,7 @@
           "id": "req:c-like/hpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 115,
+            "line": 116,
             "character": 1
           }
         }
@@ -2052,7 +2110,7 @@
           "id": "req:c-like/hxx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 121,
+            "line": 122,
             "character": 1
           }
         }
@@ -2081,7 +2139,7 @@
           "id": "req:c-like/hxx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 121,
+            "line": 122,
             "character": 1
           }
         }
@@ -2110,7 +2168,7 @@
           "id": "req:c-like/inl#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 127,
+            "line": 128,
             "character": 1
           }
         }
@@ -2139,7 +2197,7 @@
           "id": "req:c-like/inl#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 127,
+            "line": 128,
             "character": 1
           }
         }
@@ -2168,7 +2226,7 @@
           "id": "req:c-like/ino#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 133,
+            "line": 134,
             "character": 1
           }
         }
@@ -2197,7 +2255,7 @@
           "id": "req:c-like/ino#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 133,
+            "line": 134,
             "character": 1
           }
         }
@@ -2226,7 +2284,7 @@
           "id": "req:c-like/java#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 139,
+            "line": 140,
             "character": 1
           }
         }
@@ -2255,7 +2313,7 @@
           "id": "req:c-like/java#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 139,
+            "line": 140,
             "character": 1
           }
         }
@@ -2284,7 +2342,7 @@
           "id": "req:c-like/js#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 145,
+            "line": 152,
             "character": 1
           }
         }
@@ -2313,7 +2371,7 @@
           "id": "req:c-like/js#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 145,
+            "line": 152,
             "character": 1
           }
         }
@@ -2342,7 +2400,7 @@
           "id": "req:c-like/jsx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 151,
+            "line": 158,
             "character": 1
           }
         }
@@ -2371,7 +2429,7 @@
           "id": "req:c-like/jsx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 151,
+            "line": 158,
             "character": 1
           }
         }
@@ -2400,7 +2458,7 @@
           "id": "req:c-like/less#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 157,
+            "line": 164,
             "character": 1
           }
         }
@@ -2429,7 +2487,7 @@
           "id": "req:c-like/less#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 157,
+            "line": 164,
             "character": 1
           }
         }
@@ -2458,7 +2516,7 @@
           "id": "req:c-like/mjs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 163,
+            "line": 170,
             "character": 1
           }
         }
@@ -2487,7 +2545,7 @@
           "id": "req:c-like/mjs#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 163,
+            "line": 170,
             "character": 1
           }
         }
@@ -2516,7 +2574,7 @@
           "id": "req:c-like/mts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 169,
+            "line": 176,
             "character": 1
           }
         }
@@ -2545,7 +2603,7 @@
           "id": "req:c-like/mts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 169,
+            "line": 176,
             "character": 1
           }
         }
@@ -2574,7 +2632,7 @@
           "id": "req:c-like/proto#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 175,
+            "line": 182,
             "character": 1
           }
         }
@@ -2603,7 +2661,7 @@
           "id": "req:c-like/proto#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 175,
+            "line": 182,
             "character": 1
           }
         }
@@ -2632,7 +2690,7 @@
           "id": "req:c-like/scss#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 181,
+            "line": 188,
             "character": 1
           }
         }
@@ -2661,7 +2719,7 @@
           "id": "req:c-like/scss#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 181,
+            "line": 188,
             "character": 1
           }
         }
@@ -2690,7 +2748,7 @@
           "id": "req:c-like/sol#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 187,
+            "line": 194,
             "character": 1
           }
         }
@@ -2719,7 +2777,7 @@
           "id": "req:c-like/sol#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 187,
+            "line": 194,
             "character": 1
           }
         }
@@ -2845,6 +2903,12 @@
           ]
         },
         {
+          "ref": "req:c-like/jenkinsfile-name#1",
+          "resolvedTo": [
+            "req:c-like/jenkinsfile-name#1"
+          ]
+        },
+        {
           "ref": "req:c-like/js#1",
           "resolvedTo": [
             "req:c-like/js#1"
@@ -2938,7 +3002,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 43,
+        "line": 44,
         "character": 1
       },
       "status": "deep-covered",
@@ -2980,7 +3044,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 49,
+        "line": 50,
         "character": 1
       },
       "status": "deep-covered",
@@ -3022,7 +3086,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 55,
+        "line": 56,
         "character": 1
       },
       "status": "deep-covered",
@@ -3064,7 +3128,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 61,
+        "line": 62,
         "character": 1
       },
       "status": "deep-covered",
@@ -3106,7 +3170,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 67,
+        "line": 68,
         "character": 1
       },
       "status": "deep-covered",
@@ -3148,7 +3212,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 73,
+        "line": 74,
         "character": 1
       },
       "status": "deep-covered",
@@ -3190,7 +3254,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 79,
+        "line": 80,
         "character": 1
       },
       "status": "deep-covered",
@@ -3232,7 +3296,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 85,
+        "line": 86,
         "character": 1
       },
       "status": "deep-covered",
@@ -3274,7 +3338,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 91,
+        "line": 92,
         "character": 1
       },
       "status": "deep-covered",
@@ -3316,7 +3380,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 97,
+        "line": 98,
         "character": 1
       },
       "status": "deep-covered",
@@ -3358,7 +3422,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 103,
+        "line": 104,
         "character": 1
       },
       "status": "deep-covered",
@@ -3400,7 +3464,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 109,
+        "line": 110,
         "character": 1
       },
       "status": "deep-covered",
@@ -3442,7 +3506,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 115,
+        "line": 116,
         "character": 1
       },
       "status": "deep-covered",
@@ -3484,7 +3548,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 121,
+        "line": 122,
         "character": 1
       },
       "status": "deep-covered",
@@ -3526,7 +3590,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 127,
+        "line": 128,
         "character": 1
       },
       "status": "deep-covered",
@@ -3568,7 +3632,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 133,
+        "line": 134,
         "character": 1
       },
       "status": "deep-covered",
@@ -3610,7 +3674,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 139,
+        "line": 140,
         "character": 1
       },
       "status": "deep-covered",
@@ -3646,13 +3710,55 @@
       ]
     },
     {
+      "id": "req:c-like/jenkinsfile-name#1",
+      "title": "Jenkinsfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "c-like/spec.md",
+        "line": 146,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:c-like/jenkinsfile-name-line#1",
+          "resolvedTo": [
+            "impl:c-like/jenkinsfile-name-line#1"
+          ]
+        },
+        {
+          "ref": "impl:c-like/jenkinsfile-name-block#1",
+          "resolvedTo": [
+            "impl:c-like/jenkinsfile-name-block#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:c-like/grammar#1",
+          "location": {
+            "file": "c-like/spec.md",
+            "line": 3,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:c-like/js#1",
       "title": ".js",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 145,
+        "line": 152,
         "character": 1
       },
       "status": "deep-covered",
@@ -3694,7 +3800,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 151,
+        "line": 158,
         "character": 1
       },
       "status": "deep-covered",
@@ -3736,7 +3842,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 157,
+        "line": 164,
         "character": 1
       },
       "status": "deep-covered",
@@ -3778,7 +3884,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 163,
+        "line": 170,
         "character": 1
       },
       "status": "deep-covered",
@@ -3820,7 +3926,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 169,
+        "line": 176,
         "character": 1
       },
       "status": "deep-covered",
@@ -3862,7 +3968,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 175,
+        "line": 182,
         "character": 1
       },
       "status": "deep-covered",
@@ -3904,7 +4010,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 181,
+        "line": 188,
         "character": 1
       },
       "status": "deep-covered",
@@ -3946,7 +4052,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 187,
+        "line": 194,
         "character": 1
       },
       "status": "deep-covered",
@@ -3988,7 +4094,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 193,
+        "line": 200,
         "character": 1
       },
       "status": "deep-covered",
@@ -4030,7 +4136,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 199,
+        "line": 206,
         "character": 1
       },
       "status": "deep-covered",
@@ -4072,7 +4178,7 @@
       "tags": [],
       "location": {
         "file": "c-like/spec.md",
-        "line": 205,
+        "line": 212,
         "character": 1
       },
       "status": "deep-covered",
@@ -4130,7 +4236,7 @@
           "id": "req:c-like/tpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 193,
+            "line": 200,
             "character": 1
           }
         }
@@ -4159,7 +4265,7 @@
           "id": "req:c-like/tpp#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 193,
+            "line": 200,
             "character": 1
           }
         }
@@ -4188,7 +4294,7 @@
           "id": "req:c-like/ts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 199,
+            "line": 206,
             "character": 1
           }
         }
@@ -4217,7 +4323,7 @@
           "id": "req:c-like/ts#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 199,
+            "line": 206,
             "character": 1
           }
         }
@@ -4246,7 +4352,7 @@
           "id": "req:c-like/tsx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 205,
+            "line": 212,
             "character": 1
           }
         }
@@ -4275,7 +4381,7 @@
           "id": "req:c-like/tsx#1",
           "location": {
             "file": "c-like/spec.md",
-            "line": 205,
+            "line": 212,
             "character": 1
           }
         }
@@ -5602,6 +5708,412 @@
       ]
     },
     {
+      "id": "impl:hash/build-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/BUILD",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/build-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 74,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/brewfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Brewfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/brewfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 68,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/containerfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Containerfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/containerfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 92,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/dockerfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Dockerfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/dockerfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 110,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/earthfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Earthfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/earthfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 116,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/fastfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Fastfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/fastfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 134,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/gemfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Gemfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/gemfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 146,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/makefile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Makefile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/makefile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 182,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/pipfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Pipfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/pipfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 194,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/podfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Podfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/podfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 206,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/rakefile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Rakefile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/rakefile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 224,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/tiltfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Tiltfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/tiltfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 248,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/vagrantfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/Vagrantfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/vagrantfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 260,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/workspace-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/WORKSPACE",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/workspace-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 266,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "impl:hash/awk#1",
       "title": null,
       "origin": "code",
@@ -5624,7 +6136,7 @@
           "id": "req:hash/awk#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 35,
+            "line": 56,
             "character": 1
           }
         }
@@ -5653,7 +6165,65 @@
           "id": "req:hash/bash#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 41,
+            "line": 62,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/bzl#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/bzl.bzl",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/bzl#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 80,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/containerfile#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/containerfile.containerfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/containerfile#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 86,
             "character": 1
           }
         }
@@ -5682,7 +6252,36 @@
           "id": "req:hash/cr#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 47,
+            "line": 98,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/dockerfile#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/dockerfile.dockerfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/dockerfile#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 104,
             "character": 1
           }
         }
@@ -5711,7 +6310,7 @@
           "id": "req:hash/ex#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 53,
+            "line": 122,
             "character": 1
           }
         }
@@ -5740,7 +6339,7 @@
           "id": "req:hash/exs#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 59,
+            "line": 128,
             "character": 1
           }
         }
@@ -5769,7 +6368,7 @@
           "id": "req:hash/gd#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 65,
+            "line": 140,
             "character": 1
           }
         }
@@ -5798,7 +6397,7 @@
           "id": "req:hash/gql#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 71,
+            "line": 152,
             "character": 1
           }
         }
@@ -5827,7 +6426,123 @@
           "id": "req:hash/graphql#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 77,
+            "line": 158,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/just#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/just.just",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/just#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 164,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/justfile-name#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/justfile",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/justfile-name#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 170,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/mak#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/mak.mak",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/mak#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 176,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "impl:hash/mk#1",
+      "title": null,
+      "origin": "code",
+      "tags": [],
+      "location": {
+        "file": "hash/mk.mk",
+        "line": 2,
+        "character": 3
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/mk#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 188,
             "character": 1
           }
         }
@@ -5856,7 +6571,7 @@
           "id": "req:hash/pm#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 83,
+            "line": 200,
             "character": 1
           }
         }
@@ -5885,7 +6600,7 @@
           "id": "req:hash/py#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 89,
+            "line": 212,
             "character": 1
           }
         }
@@ -5914,7 +6629,7 @@
           "id": "req:hash/r#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 95,
+            "line": 218,
             "character": 1
           }
         }
@@ -5943,7 +6658,7 @@
           "id": "req:hash/rb#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 101,
+            "line": 230,
             "character": 1
           }
         }
@@ -5972,7 +6687,7 @@
           "id": "req:hash/sh#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 107,
+            "line": 236,
             "character": 1
           }
         }
@@ -6008,9 +6723,57 @@
           ]
         },
         {
+          "ref": "req:hash/brewfile-name#1",
+          "resolvedTo": [
+            "req:hash/brewfile-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/build-name#1",
+          "resolvedTo": [
+            "req:hash/build-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/bzl#1",
+          "resolvedTo": [
+            "req:hash/bzl#1"
+          ]
+        },
+        {
+          "ref": "req:hash/containerfile#1",
+          "resolvedTo": [
+            "req:hash/containerfile#1"
+          ]
+        },
+        {
+          "ref": "req:hash/containerfile-name#1",
+          "resolvedTo": [
+            "req:hash/containerfile-name#1"
+          ]
+        },
+        {
           "ref": "req:hash/cr#1",
           "resolvedTo": [
             "req:hash/cr#1"
+          ]
+        },
+        {
+          "ref": "req:hash/dockerfile#1",
+          "resolvedTo": [
+            "req:hash/dockerfile#1"
+          ]
+        },
+        {
+          "ref": "req:hash/dockerfile-name#1",
+          "resolvedTo": [
+            "req:hash/dockerfile-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/earthfile-name#1",
+          "resolvedTo": [
+            "req:hash/earthfile-name#1"
           ]
         },
         {
@@ -6026,9 +6789,21 @@
           ]
         },
         {
+          "ref": "req:hash/fastfile-name#1",
+          "resolvedTo": [
+            "req:hash/fastfile-name#1"
+          ]
+        },
+        {
           "ref": "req:hash/gd#1",
           "resolvedTo": [
             "req:hash/gd#1"
+          ]
+        },
+        {
+          "ref": "req:hash/gemfile-name#1",
+          "resolvedTo": [
+            "req:hash/gemfile-name#1"
           ]
         },
         {
@@ -6044,9 +6819,51 @@
           ]
         },
         {
+          "ref": "req:hash/just#1",
+          "resolvedTo": [
+            "req:hash/just#1"
+          ]
+        },
+        {
+          "ref": "req:hash/justfile-name#1",
+          "resolvedTo": [
+            "req:hash/justfile-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/mak#1",
+          "resolvedTo": [
+            "req:hash/mak#1"
+          ]
+        },
+        {
+          "ref": "req:hash/makefile-name#1",
+          "resolvedTo": [
+            "req:hash/makefile-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/mk#1",
+          "resolvedTo": [
+            "req:hash/mk#1"
+          ]
+        },
+        {
+          "ref": "req:hash/pipfile-name#1",
+          "resolvedTo": [
+            "req:hash/pipfile-name#1"
+          ]
+        },
+        {
           "ref": "req:hash/pm#1",
           "resolvedTo": [
             "req:hash/pm#1"
+          ]
+        },
+        {
+          "ref": "req:hash/podfile-name#1",
+          "resolvedTo": [
+            "req:hash/podfile-name#1"
           ]
         },
         {
@@ -6059,6 +6876,12 @@
           "ref": "req:hash/r#1",
           "resolvedTo": [
             "req:hash/r#1"
+          ]
+        },
+        {
+          "ref": "req:hash/rakefile-name#1",
+          "resolvedTo": [
+            "req:hash/rakefile-name#1"
           ]
         },
         {
@@ -6080,9 +6903,27 @@
           ]
         },
         {
+          "ref": "req:hash/tiltfile-name#1",
+          "resolvedTo": [
+            "req:hash/tiltfile-name#1"
+          ]
+        },
+        {
           "ref": "req:hash/toml#1",
           "resolvedTo": [
             "req:hash/toml#1"
+          ]
+        },
+        {
+          "ref": "req:hash/vagrantfile-name#1",
+          "resolvedTo": [
+            "req:hash/vagrantfile-name#1"
+          ]
+        },
+        {
+          "ref": "req:hash/workspace-name#1",
+          "resolvedTo": [
+            "req:hash/workspace-name#1"
           ]
         },
         {
@@ -6131,7 +6972,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 35,
+        "line": 56,
         "character": 1
       },
       "status": "deep-covered",
@@ -6167,7 +7008,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 41,
+        "line": 62,
         "character": 1
       },
       "status": "deep-covered",
@@ -6197,13 +7038,193 @@
       ]
     },
     {
+      "id": "req:hash/brewfile-name#1",
+      "title": "Brewfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 68,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/brewfile-name#1",
+          "resolvedTo": [
+            "impl:hash/brewfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/build-name#1",
+      "title": "BUILD",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 74,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/build-name#1",
+          "resolvedTo": [
+            "impl:hash/build-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/bzl#1",
+      "title": ".bzl",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 80,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/bzl#1",
+          "resolvedTo": [
+            "impl:hash/bzl#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/containerfile#1",
+      "title": ".containerfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 86,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/containerfile#1",
+          "resolvedTo": [
+            "impl:hash/containerfile#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/containerfile-name#1",
+      "title": "Containerfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 92,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/containerfile-name#1",
+          "resolvedTo": [
+            "impl:hash/containerfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/cr#1",
       "title": ".cr",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 47,
+        "line": 98,
         "character": 1
       },
       "status": "deep-covered",
@@ -6233,13 +7254,121 @@
       ]
     },
     {
+      "id": "req:hash/dockerfile#1",
+      "title": ".dockerfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 104,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/dockerfile#1",
+          "resolvedTo": [
+            "impl:hash/dockerfile#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/dockerfile-name#1",
+      "title": "Dockerfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 110,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/dockerfile-name#1",
+          "resolvedTo": [
+            "impl:hash/dockerfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/earthfile-name#1",
+      "title": "Earthfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 116,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/earthfile-name#1",
+          "resolvedTo": [
+            "impl:hash/earthfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/ex#1",
       "title": ".ex",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 53,
+        "line": 122,
         "character": 1
       },
       "status": "deep-covered",
@@ -6275,7 +7404,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 59,
+        "line": 128,
         "character": 1
       },
       "status": "deep-covered",
@@ -6305,13 +7434,49 @@
       ]
     },
     {
+      "id": "req:hash/fastfile-name#1",
+      "title": "Fastfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 134,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/fastfile-name#1",
+          "resolvedTo": [
+            "impl:hash/fastfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/gd#1",
       "title": ".gd",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 65,
+        "line": 140,
         "character": 1
       },
       "status": "deep-covered",
@@ -6341,13 +7506,49 @@
       ]
     },
     {
+      "id": "req:hash/gemfile-name#1",
+      "title": "Gemfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 146,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/gemfile-name#1",
+          "resolvedTo": [
+            "impl:hash/gemfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/gql#1",
       "title": ".gql",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 71,
+        "line": 152,
         "character": 1
       },
       "status": "deep-covered",
@@ -6383,7 +7584,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 77,
+        "line": 158,
         "character": 1
       },
       "status": "deep-covered",
@@ -6413,13 +7614,229 @@
       ]
     },
     {
+      "id": "req:hash/just#1",
+      "title": ".just",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 164,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/just#1",
+          "resolvedTo": [
+            "impl:hash/just#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/justfile-name#1",
+      "title": "justfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 170,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/justfile-name#1",
+          "resolvedTo": [
+            "impl:hash/justfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/mak#1",
+      "title": ".mak",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 176,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/mak#1",
+          "resolvedTo": [
+            "impl:hash/mak#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/makefile-name#1",
+      "title": "Makefile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 182,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/makefile-name#1",
+          "resolvedTo": [
+            "impl:hash/makefile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/mk#1",
+      "title": ".mk",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 188,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/mk#1",
+          "resolvedTo": [
+            "impl:hash/mk#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/pipfile-name#1",
+      "title": "Pipfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 194,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/pipfile-name#1",
+          "resolvedTo": [
+            "impl:hash/pipfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/pm#1",
       "title": ".pm",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 83,
+        "line": 200,
         "character": 1
       },
       "status": "deep-covered",
@@ -6449,13 +7866,49 @@
       ]
     },
     {
+      "id": "req:hash/podfile-name#1",
+      "title": "Podfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 206,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/podfile-name#1",
+          "resolvedTo": [
+            "impl:hash/podfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/py#1",
       "title": ".py",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 89,
+        "line": 212,
         "character": 1
       },
       "status": "deep-covered",
@@ -6491,7 +7944,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 95,
+        "line": 218,
         "character": 1
       },
       "status": "deep-covered",
@@ -6521,13 +7974,49 @@
       ]
     },
     {
+      "id": "req:hash/rakefile-name#1",
+      "title": "Rakefile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 224,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/rakefile-name#1",
+          "resolvedTo": [
+            "impl:hash/rakefile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/rb#1",
       "title": ".rb",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 101,
+        "line": 230,
         "character": 1
       },
       "status": "deep-covered",
@@ -6563,7 +8052,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 107,
+        "line": 236,
         "character": 1
       },
       "status": "deep-covered",
@@ -6599,7 +8088,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 113,
+        "line": 242,
         "character": 1
       },
       "status": "deep-covered",
@@ -6629,13 +8118,49 @@
       ]
     },
     {
+      "id": "req:hash/tiltfile-name#1",
+      "title": "Tiltfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 248,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/tiltfile-name#1",
+          "resolvedTo": [
+            "impl:hash/tiltfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/toml#1",
       "title": ".toml",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 119,
+        "line": 254,
         "character": 1
       },
       "status": "deep-covered",
@@ -6665,13 +8190,85 @@
       ]
     },
     {
+      "id": "req:hash/vagrantfile-name#1",
+      "title": "Vagrantfile",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 260,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/vagrantfile-name#1",
+          "resolvedTo": [
+            "impl:hash/vagrantfile-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "req:hash/workspace-name#1",
+      "title": "WORKSPACE",
+      "origin": "spec",
+      "tags": [],
+      "location": {
+        "file": "hash/spec.md",
+        "line": 266,
+        "character": 1
+      },
+      "status": "deep-covered",
+      "defective": false,
+      "deepCovered": true,
+      "needs": [
+        {
+          "ref": "impl:hash/workspace-name#1",
+          "resolvedTo": [
+            "impl:hash/workspace-name#1"
+          ]
+        }
+      ],
+      "covers": [],
+      "forwardsTo": null,
+      "forwardedFrom": [],
+      "defects": [],
+      "wantedBy": [
+        {
+          "id": "req:hash/grammar#1",
+          "location": {
+            "file": "hash/spec.md",
+            "line": 5,
+            "character": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "req:hash/yaml#1",
       "title": ".yaml",
       "origin": "spec",
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 125,
+        "line": 272,
         "character": 1
       },
       "status": "deep-covered",
@@ -6707,7 +8304,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 131,
+        "line": 278,
         "character": 1
       },
       "status": "deep-covered",
@@ -6743,7 +8340,7 @@
       "tags": [],
       "location": {
         "file": "hash/spec.md",
-        "line": 137,
+        "line": 284,
         "character": 1
       },
       "status": "deep-covered",
@@ -6795,7 +8392,7 @@
           "id": "req:hash/tcl#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 113,
+            "line": 242,
             "character": 1
           }
         }
@@ -6824,7 +8421,7 @@
           "id": "req:hash/toml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 119,
+            "line": 254,
             "character": 1
           }
         }
@@ -6853,7 +8450,7 @@
           "id": "req:hash/yaml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 125,
+            "line": 272,
             "character": 1
           }
         }
@@ -6882,7 +8479,7 @@
           "id": "req:hash/yml#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 131,
+            "line": 278,
             "character": 1
           }
         }
@@ -6911,7 +8508,7 @@
           "id": "req:hash/zsh#1",
           "location": {
             "file": "hash/spec.md",
-            "line": 137,
+            "line": 284,
             "character": 1
           }
         }
@@ -13079,10 +14676,10 @@
   ],
   "problems": [],
   "summary": {
-    "items": 373,
-    "specItems": 146,
-    "codeItems": 227,
-    "okItems": 373,
+    "items": 418,
+    "specItems": 168,
+    "codeItems": 250,
+    "okItems": 418,
     "defectiveItems": 0,
     "shallowCoveredItems": 0,
     "problems": 0

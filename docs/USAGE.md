@@ -7,6 +7,23 @@ published as an npm package for Node.js 18 or later, and as the Python
 package `flashtrace-cli` for Python 3.9 or later, which installs the binary
 itself as the `flashtrace` command (`python -m flashtrace_cli` runs it too).
 
+## Verifying a download
+
+The release archives carry a signed build provenance attestation, which proves
+that flashtrace's release workflow produced them. Check a downloaded archive
+with the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify <archive> --repo flashtrace/flashtrace --signer-workflow flashtrace/flashtrace/.github/workflows/release.yml
+```
+
+Older releases (<= 0.18.0) predate the build provenance. For those, check that
+the archive is the one published in the release:
+
+```sh
+gh release verify-asset <tag> <archive> --repo flashtrace/flashtrace
+```
+
 ## Running
 
 ```sh

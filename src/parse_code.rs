@@ -31,8 +31,8 @@ use crate::ids::{
     ref_src, resolve_ref,
 };
 use crate::languages::{
-    C_LIKE, Composite, Grammar, Leaf, Region, RegionEnterOn, RegionExitInComment, RegionGrammar,
-    grammar_for,
+    Composite, Grammar, Leaf, Region, RegionEnterOn, RegionExitInComment, RegionGrammar,
+    grammar_of_file,
 };
 use crate::location::Location;
 use crate::paths::extension_of;
@@ -576,16 +576,29 @@ fn collect_tags(
     }
 }
 
+/// Files without a recognized name or code extension produce a problem and are skipped.
 pub fn parse_code(
     file: &str,
     text: &str,
     problems: &mut Vec<Problem>,
     forwards: &mut Vec<Forward>,
 ) -> Vec<Item> {
-    let ext = extension_of(file);
-    // Unknown extensions never reach here via the CLI (file collection
-    // filters on CODE_EXT); direct callers fall back to C-like.
-    let grammar = grammar_for(&ext).unwrap_or(Grammar::Leaf(&C_LIKE));
+    let Some(grammar) = grammar_of_file(file) else {
+        let ext = extension_of(file);
+        problems.push(Problem {
+            location: Location {
+                file: file.to_string(),
+                line: 1,
+                character: 1,
+            },
+            message: if ext.is_empty() {
+                "missing code file extension".to_string()
+            } else {
+                format!("unsupported code file extension .{ext}")
+            },
+        });
+        return Vec::new();
+    };
     let lines: Vec<&str> = text.lines().collect();
     let mut items = Vec::new();
     let mut state = ScanState {
@@ -632,6 +645,19 @@ mod tests {
 
     fn ids(items: &[Item]) -> Vec<&str> {
         items.iter().map(|item| item.id.as_str()).collect()
+    }
+
+    #[test]
+    fn unsupported_or_missing_extension_reports_a_problem_without_scanning() {
+        for file in ["src.unknown", "src"] {
+            let (items, problems, forwards) =
+                parse(file, &["// [impl:a#1] [impl:a#1 --> impl:b#1]"]);
+            assert!(items.is_empty());
+            assert!(forwards.is_empty());
+            assert_eq!(problems.len(), 1);
+            assert_eq!(problems[0].location.file, file);
+            assert!(problems[0].message.contains("code file extension"));
+        }
     }
 
     #[test]

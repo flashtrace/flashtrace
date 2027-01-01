@@ -6,10 +6,6 @@
  * (the std::process::exit documentation recommends this over calling it).
  * A usage error or a file that cannot be read returns 2 with the error on
  * stderr.
- *
- * Input files are UTF-8: a leading byte-order mark is ignored, and bytes
- * that do not decode become U+FFFD rather than failing the run - IDs are
- * ASCII, so a damaged line still traces where it can.
  */
 
 use std::collections::HashMap;
@@ -18,11 +14,7 @@ use std::process::ExitCode;
 
 use crate::analyze::analyze;
 use crate::errors::UsageError;
-use crate::files::collect_files;
-use crate::ids::{Forward, Item};
-use crate::parse_code::parse_code;
-use crate::parse_spec::spec_parser_for;
-use crate::paths::extension_of;
+use crate::parsed_project::ParsedProject;
 use crate::report::report;
 use crate::report_json::report_json;
 
@@ -242,39 +234,12 @@ fn parse_args(argv: &[String]) -> Result<Command, UsageError> {
     Ok(Command::Run(options))
 }
 
-// the text of an input file: UTF-8 decoded leniently (undecodable bytes
-// become U+FFFD), with a leading byte-order mark dropped so line 1 starts at
-// its first real character
-fn decode(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes);
-    text.strip_prefix('\u{feff}').unwrap_or(&text).to_string()
-}
-
 fn main_flow(options: &Options) -> Result<bool, UsageError> {
-    let files = collect_files(&options.dirs)?;
-    let mut problems = Vec::new();
-    let mut forwards: Vec<Forward> = Vec::new();
-    let mut items: Vec<Item> = Vec::new();
-
-    for file in &files {
-        let bytes = std::fs::read(file)
-            .map_err(|error| UsageError(format!("cannot read {file}: {error}")))?;
-        let text = decode(&bytes);
-        let ext = extension_of(file);
-        // a file has one role: its spec parser when the format has one, the
-        // code tag scanner otherwise
-        let parse = spec_parser_for(&ext).unwrap_or(parse_code as _);
-        items.extend(parse(file, &text, &mut problems, &mut forwards));
-    }
-
+    let mut project = ParsedProject::load(&options.dirs)?;
     if let Some(tags) = &options.tags {
-        let want_untagged = tags.iter().any(|tag| tag == "_");
-        items.retain(|item| {
-            item.origin == crate::ids::Origin::Code
-                || item.tags.iter().any(|tag| tags.contains(tag))
-                || (want_untagged && item.tags.is_empty())
-        });
+        project.select_tags(tags);
     }
+    let (mut items, mut forwards, mut problems) = project.into_parts();
 
     analyze(&mut items, &mut forwards, &mut problems);
     let cwd = std::env::current_dir().expect("the process has a working directory");
