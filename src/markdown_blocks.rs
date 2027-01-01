@@ -549,6 +549,21 @@ mod tests {
     }
 
     #[test]
+    fn a_plus_or_an_asterisk_starts_a_list_item() {
+        // given
+        // (bullet, line)
+        let cases = [("plus", "+ ```"), ("asterisk", "* ```")];
+
+        for (bullet, line) in cases {
+            // when
+            let contexts = contexts(&[line, "text"]);
+
+            // then
+            assert_eq!(contexts, "F.", "{bullet}");
+        }
+    }
+
+    #[test]
     fn fence_indentation_counts_from_the_content_of_the_list_item() {
         // given
         let lines = ["1. step", "", "    ```sh", "   code", "   ```", "text"];
@@ -875,6 +890,25 @@ mod tests {
 
         // then
         assert_eq!(contexts, "NNNF");
+    }
+
+    #[test]
+    fn a_block_level_tag_interrupts_a_paragraph() {
+        // given
+        // (kind of tag, tag)
+        let cases = [
+            ("opening tag", "<div>"),
+            ("closing tag", "</details>"),
+            ("upper-case tag", "<DIV>"),
+        ];
+
+        for (kind, tag) in cases {
+            // when
+            let contexts = contexts(&["text", tag, "```"]);
+
+            // then
+            assert_eq!(contexts, ".NN", "{kind}");
+        }
     }
 
     #[test]
