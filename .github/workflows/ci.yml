@@ -247,6 +247,22 @@ jobs:
         shell: bash
         run: python .github/scripts/python_smoke_test.py ${{ matrix.target }} "target/${{ matrix.target }}/debug/flashtrace${{ runner.os == 'Windows' && '.exe' || '' }}"
 
+      # Python 3.9 is the minimum the package declares. One target is enough,
+      # and this is the quickest one setup-python has a 3.9 for: there is none
+      # for the Ubuntu 26.04 images.
+      - name: Set up the minimum supported Python
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.9'
+
+      - name: Test the Python package on the minimum supported Python
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: bash
+        run: |
+          python -m unittest discover --start-directory .github/scripts --pattern '*_test.py' --verbose
+          python .github/scripts/python_smoke_test.py x86_64-pc-windows-msvc target/x86_64-pc-windows-msvc/debug/flashtrace.exe
+
   # The npm launcher and platform-package templates ship binaries only at
   # release time; this keeps every package packable. Installing and running
   # them with a real binary is the test job's npm smoke test; the stub checks
