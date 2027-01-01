@@ -17,6 +17,8 @@
  *     (which folds into the following heading), is reported, not defined.
  *   - A line containing only `[<id> --> <id>]` (optionally backticked) forwards
  *     the first item's coverage obligation to the second (spaces optional).
+ *   - A fenced code block (see markdown_blocks.rs) is example text: nothing
+ *     in it is read, and it ends whatever a blank line would end.
  *
  * Only the Markdown spelling lives here; what a keyword's entries mean for an
  * item is format-neutral and lives in spec_items.rs.
@@ -33,6 +35,7 @@ use regex::{Captures, Regex};
 use crate::defects::Problem;
 use crate::ids::{Forward, Item, Origin, forward_src, id_src, make_forward, make_id, new_item};
 use crate::location::Location;
+use crate::markdown_blocks::{LineContext, line_contexts};
 use crate::spec_items::{Entry, KEYWORDS, apply_keyword, is_keyword};
 
 static DEFINITION_RE: LazyLock<Regex> =
@@ -203,8 +206,16 @@ fn fold_setext_title(lines: &[&str], in_table: &[bool], last_index: usize) -> St
     title
 }
 
-fn title_above(lines: &[&str], in_table: &[bool], definition_index: usize) -> Option<String> {
+fn title_above(
+    lines: &[&str],
+    contexts: &[LineContext],
+    in_table: &[bool],
+    definition_index: usize,
+) -> Option<String> {
     for k in (0..definition_index).rev() {
+        if contexts[k] == LineContext::FencedCode {
+            return None; // blanked, but still content between heading and ID
+        }
         let line = lines[k];
         if line.trim().is_empty() {
             continue; // blank lines between heading and ID are fine
@@ -529,7 +540,14 @@ pub fn parse_markdown(
     problems: &mut Vec<Problem>,
     forwards: &mut Vec<Forward>,
 ) -> Vec<Item> {
-    let lines: Vec<&str> = text.lines().collect();
+    let mut lines: Vec<&str> = text.lines().collect();
+    let contexts = line_contexts(&lines);
+    // blanked, not removed: all other lines keep their number
+    for (line, context) in lines.iter_mut().zip(&contexts) {
+        if *context == LineContext::FencedCode {
+            *line = "";
+        }
+    }
     let in_table = scan_tables(&lines, file, problems);
     let opens_heading = scan_setext_headings(&lines, &in_table);
     let mut items = Vec::new();
@@ -578,7 +596,7 @@ pub fn parse_markdown(
             i + 1,
             first_non_blank_column(lines[i]),
         );
-        item.title = title_above(&lines, &in_table, i);
+        item.title = title_above(&lines, &contexts, &in_table, i);
         i = parse_item_body(
             &lines,
             &in_table,
@@ -2229,5 +2247,187 @@ mod tests {
         assert!(problems.is_empty());
         assert!(items[0].defects.is_empty());
         assert_eq!(items[0].needs, ["impl:a#1", "utest:a#1"]);
+    }
+
+    fn item_ids(items: &[Item]) -> Vec<&str> {
+        items.iter().map(|item| item.id.as_str()).collect()
+    }
+
+    // Fenced code blocks hold example text: nothing in them is read, and the
+    // lines around them keep their numbers.
+    #[test]
+    fn a_backtick_fenced_block_defines_no_item() {
+        // given
+        let lines = ["```markdown", "`req:example#1`", "```", "`req:real#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:real#1"]);
+        assert_eq!(items[0].location.line, 4);
+    }
+
+    #[test]
+    fn a_forwarding_line_in_a_fenced_block_is_ignored() {
+        // given
+        let lines = ["```", "[req:a#1 --> req:b#1]", "```"];
+
+        // when
+        let (_, _, forwards) = parse(&lines);
+
+        // then
+        assert!(forwards.is_empty());
+    }
+
+    #[test]
+    fn a_table_in_a_fenced_block_reports_no_problem() {
+        // given
+        let lines = ["```", "| Item |", "|---|", "| `req:a#1` |", "```"];
+
+        // when
+        let (_, problems, _) = parse(&lines);
+
+        // then
+        assert!(problems.is_empty());
+    }
+
+    #[test]
+    fn a_keyword_in_a_fenced_block_adds_nothing_to_the_item_around_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "```",
+            "Needs: utest",
+            "```",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_heading_in_a_fenced_block_does_not_end_the_item() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "```sh",
+            "# a shell comment",
+            "```",
+            "",
+            "Needs: impl",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_the_description_ends_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "The description.",
+            "```",
+            "example",
+            "```",
+            "Informative text.",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["The description."]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_the_id_leaves_the_description_to_the_text_below() {
+        // given
+        let lines = ["`req:a#1`", "```", "example", "```", "The description."];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].description, ["The description."]);
+    }
+
+    #[test]
+    fn a_fence_between_heading_and_id_means_no_title() {
+        // given
+        let lines = ["# The title", "", "```", "example", "```", "", "`req:a#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].title, None);
+    }
+
+    #[test]
+    fn a_fence_ends_the_bullet_list_of_a_keyword() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "Needs:",
+            "- impl",
+            "```",
+            "example",
+            "```",
+            "- utest",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_fence_directly_under_a_table_ends_it() {
+        // given
+        let lines = [
+            "`req:a#1`",
+            "",
+            "| Needs |",
+            "|---|",
+            "| impl |",
+            "```a|b",
+            "| utest |",
+            "```",
+            "`req:b#1`",
+        ];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(item_ids(&items), ["req:a#1", "req:b#1"]);
+        assert_eq!(items[0].needs, ["impl:a#1"]);
+    }
+
+    #[test]
+    fn a_dash_run_directly_under_a_fenced_block_underlines_no_heading() {
+        // given
+        let lines = ["The text.", "```", "example", "```", "---", "`req:a#1`"];
+
+        // when
+        let (items, _, _) = parse(&lines);
+
+        // then
+        assert_eq!(items[0].title, None);
     }
 }

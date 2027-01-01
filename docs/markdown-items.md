@@ -55,4 +55,20 @@ An item's definition extends to the next ID line or heading. An item with an emp
 
 ## Forwarding tags
 
-A line containing nothing but a forwarding tag `[<source-id> --> <target-id>]` (optionally wrapped in backticks) redirects the source item's coverage obligation; see [Forwarding / delegation](forwarding.md). Such a line may appear anywhere - inside an item's definition it is not part of the description.
+A line containing nothing but a forwarding tag `[<source-id> --> <target-id>]` (optionally wrapped in backticks) redirects the source item's coverage obligation; see [Forwarding / delegation](forwarding.md). Such a line may appear anywhere outside a [fenced code block](#fenced-code-blocks) - inside an item's definition it is not part of the description.
+
+## Fenced code blocks
+
+The content of a fenced code block is example text, so the tracer ignores it: item definitions, headings, keywords, tables and forwarding tags in it have no effect. The examples on this page define no items, for instance.
+
+A line is ignored exactly where a renderer shows it as fenced code, following CommonMark:
+
+- A fence is a run of three or more backticks or tildes, indented by at most three spaces. The block ends at a run of the same character that is at least as long and has no text behind it. The text behind an opening backtick fence cannot contain a backtick, so a line like ```` ```x``` ```` is inline code and opens nothing.
+- In a list item or block quote, indentation counts from where its content starts, and a fence may open on the line of the list marker itself. The fenced block ends with the list item or block quote at the latest, even when its closing fence is missing.
+- Elsewhere, an unclosed fence runs to the end of the document: everything below it is ignored.
+- No fence opens inside an HTML block, so the lines there are read like any other text, even if they stand between two fences. `<pre>`, `<script>`, `<style>`, `<textarea>`, `<!-- ... -->`, `<? ... ?>`, `<!X ... >` and `<![CDATA[ ... ]]>` last until their end marker. A block-level tag such as `<details>`, or a line holding nothing but one other complete tag, lasts until the next blank line. Put a blank line between `<details>` and a fence to have the block rendered, and ignored, as code.
+
+For the item around it:
+
+- A fenced block ends whatever a blank line would end: a description, a bullet list, a table, a setext heading's paragraph. It does not end the item's definition, so keywords may follow it. Directly under the ID it is skipped, and the description may start below it.
+- A fenced block between a heading and an ID counts as other text: the item has no title.
