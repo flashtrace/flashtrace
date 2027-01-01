@@ -948,15 +948,27 @@ mod tests {
     }
 
     #[test]
-    fn a_lone_inline_tag_directly_under_a_heading_opens_an_html_block() {
+    fn a_lone_inline_tag_directly_under_an_atx_heading_opens_an_html_block() {
         // given
-        let lines = ["# title", "<b>", "```", "", "title", "===", "<b>", "```"];
+        let lines = ["# title", "<b>", "```"];
 
         // when
         let contexts = contexts(&lines);
 
         // then
-        assert_eq!(contexts, ".NNN..NN");
+        assert_eq!(contexts, ".NN");
+    }
+
+    #[test]
+    fn a_lone_inline_tag_directly_under_a_setext_heading_opens_an_html_block() {
+        // given
+        let lines = ["title", "===", "<b>", "```"];
+
+        // when
+        let contexts = contexts(&lines);
+
+        // then
+        assert_eq!(contexts, "..NN");
     }
 
     #[test]
