@@ -46,9 +46,9 @@ def describe(result):
     return f"exit {result.returncode}\n--- stdout\n{result.stdout}\n--- stderr\n{result.stderr}"
 
 
-def run(command, cwd):
+def run(command, cwd, environment=None):
     """Runs a command and returns its result with stdout and stderr decoded exactly."""
-    result = subprocess.run(command, cwd=cwd, capture_output=True)
+    result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True)
     result.stdout = result.stdout.decode("utf-8", errors="replace")
     result.stderr = result.stderr.decode("utf-8", errors="replace")
     return result
@@ -110,14 +110,18 @@ def check_wheel_contents(target, wheel, binary, version):
     check("the wheel carries the LICENSE", f"flashtrace_cli-{version}.dist-info/licenses/LICENSE" in names)
 
 
+def pip_install(python, wheel, work_directory, *options):
+    return run(
+        [str(python), "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check", "--no-cache-dir", *options, str(wheel)],
+        work_directory,
+    )
+
+
 def install(work_directory, wheel):
     environment = work_directory / "environment"
     subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
     python = environment / SCRIPTS_DIRECTORY / ("python.exe" if IS_WINDOWS else "python")
-    installation = run(
-        [str(python), "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check", "--no-cache-dir", str(wheel)],
-        work_directory,
-    )
+    installation = pip_install(python, wheel, work_directory)
     check("pip installs the wheel offline on this machine", installation.returncode == 0, describe(installation))
     if installation.returncode != 0:
         raise SystemExit(report(work_directory))
@@ -197,14 +201,33 @@ def check_installed_command(target, environment, binary, work_directory, version
     return command
 
 
-def check_module(python, command, work_directory, version):
-    located = run([str(python), "-c", "import flashtrace_cli; print(flashtrace_cli.find_binary())"], work_directory)
+def check_find_binary(name, python, command, work_directory, environment=None):
+    located = run([str(python), "-c", "import flashtrace_cli; print(flashtrace_cli.find_binary())"], work_directory, environment)
     check(
-        "find_binary locates the installed command",
+        name,
         # the same file, not the same spelling: temp paths may run through a symlink
         located.returncode == 0 and os.path.isfile(located.stdout.strip()) and os.path.samefile(located.stdout.strip(), command),
         describe(located),
     )
+
+
+# pip install --target moves the files after recording them: read from this
+# directory, the record's ../../bin leads to the virtual environment's own
+# command on macOS and Linux, and nowhere on Windows.
+def check_target_install(target, environment, python, wheel, work_directory):
+    target_directory = environment / "lib" / "target"
+    installation = pip_install(python, wheel, work_directory, "--target", str(target_directory))
+    check("pip installs the wheel with --target", installation.returncode == 0, describe(installation))
+    check_find_binary(
+        "find_binary locates the binary of a --target install",
+        python,
+        target_directory / "bin" / python_wheel.binary_name_of(target),
+        work_directory,
+        {**os.environ, "PYTHONPATH": str(target_directory)},
+    )
+
+
+def check_module(python, work_directory, version):
     check_command("python -m flashtrace_cli", [str(python), "-m", "flashtrace_cli"], work_directory, version)
 
 
@@ -241,7 +264,9 @@ def main():
     check_wheel_contents(target, wheel, binary, version)
     environment, python = install(work_directory, wheel)
     command = check_installed_command(target, environment, binary, work_directory, version)
-    check_module(python, command, work_directory, version)
+    check_find_binary("find_binary locates the installed command", python, command, work_directory)
+    check_target_install(target, environment, python, wheel, work_directory)
+    check_module(python, work_directory, version)
     check_missing_binary(python, command, work_directory)
     return report(work_directory)
 

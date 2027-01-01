@@ -19,11 +19,19 @@ def find_binary():
     """Return the absolute path of the flashtrace binary this distribution installed.
 
     The path comes from the installation's own record of its files, so it is
-    right for every install scheme - a virtual environment, a user install,
-    `pip install --target` - rather than guessed from where scripts usually go.
+    right for a virtual environment, a user install and a prefix install alike,
+    rather than guessed from where scripts usually go. Only
+    `pip install --target` moves the files after writing that record.
 
     Raises FileNotFoundError when the distribution or its binary is missing.
     """
+    # pip install --target puts the scripts into bin/ beside the packages, on
+    # Windows too, and leaves the record pointing to where they no longer are.
+    # Looked at first, because another installation's binary may be there.
+    package_parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    target_path = os.path.join(package_parent, "bin", BINARY_NAME)
+    if os.path.isfile(target_path):
+        return target_path
     try:
         files = importlib.metadata.distribution(DISTRIBUTION_NAME).files or []
     except importlib.metadata.PackageNotFoundError:
