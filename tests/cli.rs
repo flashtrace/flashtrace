@@ -1003,6 +1003,47 @@ fn json_does_not_blame_a_surviving_duplicate_for_a_filtered_out_invalid_referenc
 }
 
 #[test]
+fn json_reports_a_forwarding_whose_source_the_tag_filter_dropped() {
+    // given
+    let project = with_project(
+        "json-tags-forwarding-source",
+        &[(
+            "spec.md",
+            &[
+                "`req:a#1`",
+                "",
+                "Tags: Skip",
+                "",
+                "`dsn:a#1`",
+                "",
+                "Tags: Keep",
+                "",
+                "[req:a#1 --> dsn:a#1]",
+            ],
+        )],
+    );
+
+    // when
+    let unfiltered = run(&project, &["--json"]);
+    let filtered = run(&project, &["--json", "--tags", "Keep"]);
+
+    // then
+    assert_eq!(unfiltered.status.code(), Some(0), "{}", stdout(&unfiltered));
+
+    assert_eq!(filtered.status.code(), Some(1), "{}", stderr(&filtered));
+    let report = json_report(&filtered);
+    let forward = forward_at(&report, "req:a#1", "spec.md", 9);
+    assert_eq!(forward["effective"], false);
+    assert_eq!(forward["voidedBy"], "missing-source");
+    let problems = report["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{report:#}");
+    assert_eq!(
+        problems[0]["message"],
+        "forwarding from req:a#1, which does not exist"
+    );
+}
+
+#[test]
 fn the_first_forwarding_by_file_path_wins_whatever_the_argument_order() {
     // given
     let project = with_project(
