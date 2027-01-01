@@ -16,11 +16,18 @@
  * truth for code-file collection. Both are views of the one `BY_EXT` table.
  * Extensions are spelled lowercased and without their leading dot, as
  * `std::path::Path::extension` yields them.
+ *
+ * Some files are named after their language instead of carrying an extension
+ * (`Dockerfile`, `Makefile`). `BY_NAME` lists those exact names with their
+ * grammar, and `grammar_of_file(file)` resolves a file through either table.
  */
 
+use std::path::Path;
 use std::sync::LazyLock;
 
 use regex::Regex;
+
+use crate::paths::extension_of;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct BlockPair {
@@ -51,8 +58,7 @@ pub struct Leaf {
     pub block: &'static [BlockPair],
 }
 
-// Shared leaf grammars, reused across the extension table below. C_LIKE is
-// also the fallback grammar for unknown extensions (see parse_code.rs).
+// Shared leaf grammars, reused across the extension table below.
 pub static C_LIKE: Leaf = Leaf {
     line: &["//"],
     block: &[pair("/*", "*/")],
@@ -375,6 +381,12 @@ static BY_EXT: LazyLock<Vec<(&str, Grammar)>> = LazyLock::new(|| {
         leaf("awk", &HASH),
         leaf("graphql", &HASH),
         leaf("gql", &HASH),
+        leaf("dockerfile", &HASH),
+        leaf("containerfile", &HASH),
+        leaf("mk", &HASH),
+        leaf("mak", &HASH),
+        leaf("just", &HASH),
+        leaf("bzl", &HASH),
         // hash line comments plus a block pair of their own
         leaf("jl", &JULIA),
         leaf("nim", &NIM),
@@ -443,6 +455,113 @@ pub fn grammar_for(ext: &str) -> Option<Grammar> {
         .iter()
         .find(|(known, _)| *known == ext)
         .map(|(_, grammar)| *grammar)
+}
+
+/// One way a file name may be spelled: exactly, or in any letter case.
+#[derive(Clone, Copy, Debug)]
+pub enum Spelling {
+    Exact(&'static str),
+    AnyCase(&'static str),
+}
+
+impl Spelling {
+    /// the spelling as written, the case-sensitive form for `AnyCase`
+    pub fn text(self) -> &'static str {
+        match self {
+            Spelling::Exact(text) | Spelling::AnyCase(text) => text,
+        }
+    }
+
+    pub fn matches(self, name: &str) -> bool {
+        match self {
+            Spelling::Exact(text) => name == text,
+            Spelling::AnyCase(text) => name.eq_ignore_ascii_case(text),
+        }
+    }
+}
+
+/// Supported spellings of a file name, most common first, and their grammar.
+pub struct KnownName {
+    pub spellings: &'static [Spelling],
+    pub grammar: Grammar,
+}
+
+const fn known(spellings: &'static [Spelling], leaf: &'static Leaf) -> KnownName {
+    KnownName {
+        spellings,
+        grammar: Grammar::Leaf(leaf),
+    }
+}
+
+use Spelling::{AnyCase, Exact};
+
+/// Match the whole name of an extensionless file.
+/// A suffix bypasses this table even if the extension is unknown (e.g. `Dockerfile.dev`).
+/// Use documented spellings and only ignore case when the tool documents it.
+pub static BY_NAME: [KnownName; 16] = [
+    // Docker
+    known(&[Exact("Dockerfile")], &HASH),
+    // Podman and Buildah
+    known(&[Exact("Containerfile")], &HASH),
+    // Earthly
+    known(&[Exact("Earthfile")], &HASH),
+    // GNU make
+    known(
+        &[Exact("Makefile"), Exact("makefile"), Exact("GNUmakefile")],
+        &HASH,
+    ),
+    // just
+    known(&[AnyCase("justfile"), Exact(".justfile")], &HASH),
+    // Tilt (Starlark)
+    known(&[Exact("Tiltfile")], &HASH),
+    // Bazel (Starlark)
+    known(&[Exact("BUILD")], &HASH),
+    // Bazel workspace (Starlark)
+    known(&[Exact("WORKSPACE")], &HASH),
+    // Pipenv (TOML)
+    known(&[Exact("Pipfile")], &HASH),
+    // Vagrant (Ruby)
+    known(&[Exact("Vagrantfile")], &HASH),
+    // Bundler (Ruby)
+    known(&[Exact("Gemfile")], &HASH),
+    // Rake (Ruby)
+    known(&[Exact("Rakefile"), Exact("rakefile")], &HASH),
+    // CocoaPods (Ruby)
+    known(&[Exact("Podfile")], &HASH),
+    // Homebrew Bundle (Ruby)
+    known(&[Exact("Brewfile")], &HASH),
+    // fastlane (Ruby)
+    known(&[Exact("Fastfile")], &HASH),
+    // Jenkins pipelines (Groovy)
+    known(&[Exact("Jenkinsfile")], &C_LIKE),
+];
+
+/// The known name a file name spells, if any.
+pub fn known_name_of(name: &str) -> Option<&'static KnownName> {
+    BY_NAME.iter().find(|known| {
+        known
+            .spellings
+            .iter()
+            .any(|spelling| spelling.matches(name))
+    })
+}
+
+/// Resolve the grammar by extension, or by file name for extensionless files.
+pub fn grammar_of_file(file: &str) -> Option<Grammar> {
+    grammar_of_file_with_extension(file, &extension_of(file))
+}
+
+/// Like `grammar_of_file` when the caller already has `extension_of(file)`.
+pub fn grammar_of_file_with_extension(file: &str, ext: &str) -> Option<Grammar> {
+    if !ext.is_empty() {
+        return grammar_for(ext);
+    }
+
+    Path::new(file)
+        .file_name()
+        .and_then(std::ffi::OsStr::to_str)
+        .and_then(known_name_of)
+        .map(|known| known.grammar)
 }
 
 #[cfg(test)]
@@ -530,5 +649,142 @@ mod tests {
             // then
             assert!(std::ptr::eq(grammar, expected), "{tag}");
         }
+    }
+
+    fn leaf_of(grammar: Option<Grammar>) -> &'static Leaf {
+        match grammar {
+            Some(Grammar::Leaf(leaf)) => leaf,
+            _ => panic!("expected a leaf grammar"),
+        }
+    }
+
+    #[test]
+    fn grammar_of_file_reads_an_exactly_named_file_by_its_name() {
+        // when
+        let grammar = grammar_of_file("build/Dockerfile");
+
+        // then
+        assert!(std::ptr::eq(leaf_of(grammar), &HASH));
+    }
+
+    #[test]
+    fn grammar_of_file_reads_a_jenkinsfile_with_c_like_comments() {
+        // when
+        let grammar = grammar_of_file("ci/Jenkinsfile");
+
+        // then
+        assert!(std::ptr::eq(leaf_of(grammar), &C_LIKE));
+    }
+
+    #[test]
+    fn grammar_of_file_accepts_every_documented_spelling() {
+        // when
+        let scanned: Vec<bool> = [
+            "makefile",
+            "GNUmakefile",
+            "rakefile",
+            "Justfile",
+            "JUSTFILE",
+            "JuStFiLe",
+            ".justfile",
+        ]
+        .iter()
+        .map(|file| grammar_of_file(file).is_some())
+        .collect();
+
+        // then
+        assert!(scanned.iter().all(|scanned| *scanned), "{scanned:?}");
+    }
+
+    #[test]
+    fn grammar_of_file_rejects_spellings_no_documentation_names() {
+        // when
+        let scanned: Vec<bool> = [
+            "dockerfile",
+            "DOCKERFILE",
+            "MAKEFILE",
+            "vagrantfile",
+            "build",
+            ".JUSTFILE",
+        ]
+        .iter()
+        .map(|file| grammar_of_file(file).is_some())
+        .collect();
+
+        // then
+        assert_eq!(scanned, [false; 6]);
+    }
+
+    #[test]
+    fn grammar_of_file_reads_a_suffixed_name_by_its_extension() {
+        // when
+        let javascript = grammar_of_file("Dockerfile.js");
+        let gradle = grammar_of_file("BUILD.gradle");
+        let unknown: Vec<bool> = ["Dockerfile.dev", "Gemfile.lock", "Pipfile.lock"]
+            .iter()
+            .map(|file| grammar_of_file(file).is_some())
+            .collect();
+
+        // then
+        assert!(std::ptr::eq(leaf_of(javascript), &C_LIKE));
+        assert!(std::ptr::eq(leaf_of(gradle), &C_LIKE));
+        assert_eq!(unknown, [false, false, false]);
+    }
+
+    #[test]
+    fn grammar_of_file_reads_the_dockerfile_extensions_through_the_extension_table() {
+        // when
+        let dockerfile = grammar_of_file("services/api.dockerfile");
+        let containerfile = grammar_of_file("services/api.containerfile");
+
+        // then
+        assert!(std::ptr::eq(leaf_of(dockerfile), &HASH));
+        assert!(std::ptr::eq(leaf_of(containerfile), &HASH));
+    }
+
+    #[test]
+    fn no_spelling_carries_an_extension() {
+        // when
+        let with_extension: Vec<&str> = BY_NAME
+            .iter()
+            .flat_map(|known| known.spellings)
+            .map(|spelling| spelling.text())
+            .filter(|text| !extension_of(text).is_empty())
+            .collect();
+
+        // then
+        assert!(with_extension.is_empty(), "{with_extension:?}");
+    }
+
+    #[test]
+    fn no_two_known_names_share_a_spelling_even_ignoring_case() {
+        // given
+        // one lowercased spelling set per entry: a name its own variants
+        // may repeat ignoring case (Makefile, makefile), another may not
+        let sets: Vec<std::collections::HashSet<String>> = BY_NAME
+            .iter()
+            .map(|known| {
+                known
+                    .spellings
+                    .iter()
+                    .map(|spelling| spelling.text().to_lowercase())
+                    .collect()
+            })
+            .collect();
+
+        // when
+        let shared: usize = sets
+            .iter()
+            .enumerate()
+            .map(|(i, set)| {
+                sets[i + 1..]
+                    .iter()
+                    .map(|other| set.intersection(other).count())
+                    .sum::<usize>()
+            })
+            .sum();
+
+        // then
+        assert_eq!(shared, 0);
     }
 }

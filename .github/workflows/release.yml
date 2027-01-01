@@ -116,7 +116,7 @@ jobs:
       # by the push job, so this token needs no write access.
       - name: Create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -270,7 +270,7 @@ jobs:
     strategy:
       fail-fast: false
       # Explicit images, never -latest: a release build changes its image only
-      # by a commit. Each target runs natively on a standard runner of the
+      # by a commit. Each target runs natively on the
       # newest GA image; both builds of an OS share one toolchain, which on
       # Windows matters since the VC runtime is linked into the binary. The
       # image does not bound the supported OS versions (static musl, rustc's
@@ -286,15 +286,14 @@ jobs:
             runner: ubuntu-26.04
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-26.04-arm
-          # Built and tested natively on an Intel runner. Intel macOS images
+          # MACOS_INTEL_LARGE and MACOS_ARM_XLARGE independently opt each
+          # macOS target into a paid runner, as in ci.yml.
+          # The x86_64 target runs on Intel hardware. Intel macOS images
           # end with Apple's Intel support; once the last one retires, this
           # target can only be cross-compiled on the arm64 runner, where its
           # tests and the npm smoke test cannot run.
           - target: x86_64-apple-darwin
-            runner: macos-26-intel
-          # The one exception to the fixed images: the repository variable
-          # MACOS_ARM_XLARGE can switch to the paid macos-26-xlarge while
-          # standard arm64 runners are short (see ci.yml).
+            runner: ${{ vars.MACOS_INTEL_LARGE == 'true' && 'macos-26-large' || 'macos-26-intel' }}
           - target: aarch64-apple-darwin
             runner: ${{ vars.MACOS_ARM_XLARGE == 'true' && 'macos-26-xlarge' || 'macos-26' }}
           - target: x86_64-pc-windows-msvc
@@ -475,7 +474,7 @@ jobs:
 
       - name: Create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -531,12 +530,12 @@ jobs:
           git push --atomic "$remote" "${COMMIT}:refs/heads/main" "refs/release/${tag}:refs/tags/${tag}"
 
   # This job holds the release credentials (id-token for npm and crates.io
-  # trusted publishing, the app key for the GitHub Release) and in exchange
-  # executes no repository-controlled code: every step can request an OIDC
-  # token, so nothing here compiles the crate. cargo packages with
-  # --no-verify - the matrix above built and tested this very tree, and CI
-  # builds the packaged crate on every pull request - and npm runs with
-  # --ignore-scripts throughout.
+  # trusted publishing and for signing the build provenance, the app key for
+  # the GitHub Release) and in exchange executes no repository-controlled
+  # code: every step can request an OIDC token, so nothing here compiles the
+  # crate. cargo packages with --no-verify - the matrix above built and tested
+  # this very tree, and CI builds the packaged crate on every pull request -
+  # and npm runs with --ignore-scripts throughout.
   #
   # Every publish is idempotent, so "Re-run failed jobs" recovers a release
   # that failed halfway: the GitHub Release stays a draft until everything
@@ -548,7 +547,8 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read # the GitHub Release uses the app token below, not GITHUB_TOKEN
-      id-token: write # npm and crates.io trusted publishing (OIDC)
+      id-token: write # npm and crates.io trusted publishing, provenance signing (OIDC)
+      attestations: write # store the build provenance of the archives
     steps:
       - name: Checkout the released tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -563,11 +563,24 @@ jobs:
           merge-multiple: true
           path: assets
 
+      # Signed proof that this workflow produced these archives. The release
+      # attestation GitHub adds to an immutable release proves only that they
+      # are the published ones. Attested here rather than in the build jobs,
+      # which run repository code and so get no id-token. The provenance names
+      # the merge commit that triggered the run, not the release commit, which
+      # did not exist yet: verify against the workflow (docs/USAGE.md), not
+      # the tag. A retry attests the same bytes once more, which is harmless.
+      # The npm packages carry the provenance npm adds on trusted publishing.
+      - name: Attest the build provenance of the archives
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: assets/flashtrace-v*
+
       # The GitHub Release only: contents for the release and its assets, and
       # pull requests read for the notes --generate-notes builds from them.
       - name: Create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -748,7 +761,7 @@ jobs:
       - name: Create website dispatch token
         id: website-token
         continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

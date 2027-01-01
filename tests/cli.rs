@@ -3,32 +3,24 @@
  * project and asserts stdout, stderr and the exit code.
  */
 
-use std::path::PathBuf;
+mod common;
+
 use std::process::{Command, Output};
 
-struct Project(PathBuf);
+use common::TempDirectory;
 
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn with_project(name: &str, files: &[(&str, &[&str])]) -> Project {
-    let process_id = std::process::id();
-    let dir = std::env::temp_dir().join(format!("flashtrace-cli-{name}-{process_id}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+fn with_project(name: &str, files: &[(&str, &[&str])]) -> TempDirectory {
+    let project = TempDirectory::create(&format!("flashtrace-cli-{name}"));
     for (file, lines) in files {
-        std::fs::write(dir.join(file), lines.join("\n") + "\n").unwrap();
+        std::fs::write(project.path().join(file), lines.join("\n") + "\n").unwrap();
     }
-    Project(dir)
+    project
 }
 
-fn run(project: &Project, args: &[&str]) -> Output {
+fn run(project: &TempDirectory, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(&project.0)
+        .current_dir(project.path())
         .output()
         .unwrap()
 }
@@ -663,6 +655,91 @@ fn git_ignored_files_are_excluded_outside_a_repository() {
     assert!(!stdout(&result).contains("req:bad#1"));
 }
 
+#[test]
+fn files_known_by_their_exact_name_are_scanned_with_their_grammar() {
+    // given
+    let project = with_project(
+        "exact-names",
+        &[
+            (
+                "spec.md",
+                &["`req:build#1`", "", "Needs: impl:image#1, impl:pipeline#1"],
+            ),
+            ("Dockerfile", &["FROM alpine", "# [impl:image#1]"]),
+            ("Jenkinsfile", &["// [impl:pipeline#1]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
+fn a_known_name_with_a_suffix_is_read_by_its_extension_only() {
+    // given
+    let project = with_project(
+        "suffixed-names",
+        &[
+            ("spec.md", &["`req:script#1`", "", "Needs: impl:script#1"]),
+            (
+                "Dockerfile.js",
+                &["// [impl:script#1]", "# [impl:read-as-dockerfile#1]"],
+            ),
+            ("Dockerfile.dev", &["# [impl:never-scanned#1]"]),
+            ("Gemfile.lock", &["# [impl:never-scanned-either#1]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
+fn only_documented_spellings_of_a_known_name_are_scanned() {
+    // given
+    let project = with_project(
+        "documented-spellings",
+        &[
+            (
+                "spec.md",
+                &["`req:build#1`", "", "Needs: impl:make#1, impl:just#1"],
+            ),
+            ("makefile", &["# [impl:make#1]"]),
+            ("JUSTFILE", &["# [impl:just#1]"]),
+            ("dockerfile", &["# [impl:image#1]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &[]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    assert!(!stdout(&result).contains("impl:image#1"));
+}
+
+#[test]
+fn an_explicit_dockerfile_argument_is_accepted() {
+    // given
+    let project = with_project(
+        "dockerfile-argument",
+        &[("Dockerfile", &["# [impl:image#1]"])],
+    );
+
+    // when
+    let result = run(&project, &["Dockerfile"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1), "{}", stderr(&result));
+    assert!(stdout(&result).contains("unwanted: no item needs impl:image#1"));
+}
+
 const JSON_SPEC: &[&str] = &[
     "# Login",
     "`req:login#1`",
@@ -753,6 +830,212 @@ fn json_on_a_defective_project_exits_1_with_ok_false() {
     let document: serde_json::Value = serde_json::from_str(&stdout(&result)).unwrap();
     assert_eq!(document["ok"], serde_json::Value::Bool(false));
     assert_eq!(document["summary"]["defectiveItems"], 1);
+}
+
+fn json_report(output: &Output) -> serde_json::Value {
+    serde_json::from_str(&stdout(output)).unwrap()
+}
+
+fn item_at<'a>(
+    report: &'a serde_json::Value,
+    id: &str,
+    file: &str,
+    line: u64,
+) -> &'a serde_json::Value {
+    json_entry_at(&report["items"], ("id", id), (file, line))
+}
+
+fn forward_at<'a>(
+    report: &'a serde_json::Value,
+    from: &str,
+    file: &str,
+    line: u64,
+) -> &'a serde_json::Value {
+    json_entry_at(&report["forwards"], ("from", from), (file, line))
+}
+
+// The entry with the given ID or source ID that is located at file:line, so
+// that no assertion depends on an array offset.
+fn json_entry_at<'a>(
+    entries: &'a serde_json::Value,
+    (key, id): (&str, &str),
+    (file, line): (&str, u64),
+) -> &'a serde_json::Value {
+    entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| {
+            entry[key] == id
+                && entry["location"]["file"] == file
+                && entry["location"]["line"] == line
+        })
+        .unwrap_or_else(|| panic!("no {id} at {file}:{line} in {entries:#}"))
+}
+
+fn defect_kinds(item: &serde_json::Value) -> Vec<&str> {
+    item["defects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|defect| defect["kind"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn json_drops_an_invalid_reference_together_with_its_filtered_out_item() {
+    // given
+    let project = with_project(
+        "json-tags-invalid-reference",
+        &[(
+            "spec.md",
+            &[
+                "# A",
+                "`req:a#1`",
+                "",
+                "Tags: Skip",
+                "Needs: not/valid",
+                "",
+                "# B",
+                "`req:b#1`",
+                "",
+                "Tags: Keep",
+            ],
+        )],
+    );
+
+    // when
+    let unfiltered = run(&project, &["--json"]);
+    let filtered = run(&project, &["--json", "--tags", "Keep"]);
+
+    // then
+    assert_eq!(unfiltered.status.code(), Some(1), "{}", stderr(&unfiltered));
+    let unfiltered_report = json_report(&unfiltered);
+
+    let invalid = item_at(&unfiltered_report, "req:a#1", "spec.md", 2);
+    assert_eq!(defect_kinds(invalid), ["invalid-reference"]);
+    let defect = &invalid["defects"][0];
+    assert_eq!(defect["ref"], "not/valid");
+    assert_eq!(
+        defect["location"],
+        serde_json::json!({ "file": "spec.md", "line": 5, "character": 8 })
+    );
+
+    let valid = item_at(&unfiltered_report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(valid).is_empty(), "{valid:#}");
+
+    assert_eq!(filtered.status.code(), Some(0), "{}", stderr(&filtered));
+    let filtered_report = json_report(&filtered);
+    assert_eq!(filtered_report["problems"], serde_json::json!([]));
+
+    assert_eq!(filtered_report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&filtered_report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
+}
+
+#[test]
+fn json_keeps_problems_when_filtering() {
+    // given
+    let project = with_project(
+        "json-tags-problems",
+        &[
+            ("spec.md", &["# B", "`req:b#1`", "", "Tags: Keep"]),
+            ("orphan.ts", &["// [>>utest:a#1]"]),
+        ],
+    );
+
+    // when
+    let result = run(&project, &["--json", "--tags", "Keep"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1), "{}", stderr(&result));
+    let report = json_report(&result);
+
+    let problems = report["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{report:#}");
+    assert_eq!(
+        problems[0]["location"],
+        serde_json::json!({ "file": "orphan.ts", "line": 1, "character": 4 })
+    );
+    let message = problems[0]["message"].as_str().unwrap();
+    assert!(message.contains("[>>utest:a#1]"), "{message}");
+
+    // the problem belongs to no item, so the kept one is not blamed for it
+    assert_eq!(report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&report, "req:b#1", "spec.md", 2);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
+}
+
+#[test]
+fn json_does_not_blame_a_surviving_duplicate_for_a_filtered_out_invalid_reference() {
+    // given
+    // both items share one ID; only the filtered-out one has an invalid need
+    let project = with_project(
+        "json-tags-surviving-duplicate",
+        &[(
+            "spec.md",
+            &[
+                "# Skipped",
+                "`req:b#1`",
+                "",
+                "Tags: Skip",
+                "Needs: not/valid",
+                "",
+                "# Kept",
+                "`req:b#1`",
+                "",
+                "Tags: Keep",
+            ],
+        )],
+    );
+
+    // when
+    let result = run(&project, &["--json", "--tags", "Keep"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let report = json_report(&result);
+    assert_eq!(report["problems"], serde_json::json!([]));
+
+    assert_eq!(report["items"].as_array().unwrap().len(), 1);
+    let kept = item_at(&report, "req:b#1", "spec.md", 8);
+    assert!(defect_kinds(kept).is_empty(), "{kept:#}");
+}
+
+#[test]
+fn the_first_forwarding_by_file_path_wins_whatever_the_argument_order() {
+    // given
+    let project = with_project(
+        "forwarding-first-wins",
+        &[
+            ("b.md", &["[req:a#1.0 --> dsn:missing#1]"]),
+            (
+                "a.md",
+                &["`req:a#1`", "", "`dsn:z#1`", "", "[req:a#1 --> dsn:z#1]"],
+            ),
+        ],
+    );
+
+    // when
+    let result = run(&project, &["--json", "b.md", "a.md"]);
+
+    // then
+    assert_eq!(result.status.code(), Some(1), "{}", stderr(&result));
+    let report = json_report(&result);
+
+    let winner = forward_at(&report, "req:a#1", "a.md", 5);
+    assert_eq!(winner["to"], "dsn:z#1");
+    assert_eq!(winner["effective"], true);
+
+    let loser = forward_at(&report, "req:a#1.0", "b.md", 1);
+    assert_eq!(loser["to"], "dsn:missing#1");
+    assert_eq!(loser["effective"], false);
+    assert_eq!(loser["voidedBy"], "duplicate");
+
+    // no uncovered-forward, although the loser's target does not exist
+    let source = item_at(&report, "req:a#1", "a.md", 1);
+    assert_eq!(source["forwardsTo"], "dsn:z#1");
+    assert_eq!(defect_kinds(source), ["duplicate-forwarding"]);
 }
 
 #[test]
@@ -891,7 +1174,7 @@ fn a_leading_byte_order_mark_is_ignored() {
     // given
     let project = with_project("bom", &[("login.ts", &["// [impl:login#1]"])]);
     std::fs::write(
-        project.0.join("spec.md"),
+        project.path().join("spec.md"),
         b"\xEF\xBB\xBF`req:login#1`\n\nNeeds: impl:login#1\n",
     )
     .unwrap();
@@ -920,7 +1203,11 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
         "invalid-utf8",
         &[("spec.md", &["`req:login#1`", "", "Needs: impl:login#1"])],
     );
-    std::fs::write(project.0.join("login.ts"), b"// caf\xE9 [impl:login#1]\n").unwrap();
+    std::fs::write(
+        project.path().join("login.ts"),
+        b"// caf\xE9 [impl:login#1]\n",
+    )
+    .unwrap();
 
     // when
     let result = run(&project, &[]);
@@ -930,20 +1217,20 @@ fn undecodable_bytes_are_replaced_rather_than_failing_the_run() {
     assert!(stdout(&result).ends_with("ok\n"));
 }
 
-fn write_project_file(project: &Project, path: &str, content: &str) {
-    let path = project.0.join(path);
+fn write_project_file(project: &TempDirectory, path: &str, content: &str) {
+    let path = project.path().join(path);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, content).unwrap();
 }
 
 // Isolate ambient Git configuration in the child,
 // without changing the test process's environment or requiring Git.
-fn isolated_scan(project: &Project, args: &[&str]) -> Output {
-    let configuration = project.0.join("configuration");
+fn isolated_scan(project: &TempDirectory, args: &[&str]) -> Output {
+    let configuration = project.path().join("configuration");
     std::fs::create_dir_all(&configuration).unwrap();
     Command::new(env!("CARGO_BIN_EXE_flashtrace"))
         .args(args)
-        .current_dir(project.0.join("repository"))
+        .current_dir(project.path().join("repository"))
         .env("HOME", &configuration)
         .env("USERPROFILE", &configuration)
         .env("XDG_CONFIG_HOME", &configuration)
@@ -966,7 +1253,7 @@ fn scanned_items(output: &Output) -> Vec<String> {
     identifiers
 }
 
-fn with_nested_ignore_rules(name: &str) -> Project {
+fn with_nested_ignore_rules(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, ".gitignore", "parent.ts\n");
     write_project_file(
@@ -1028,7 +1315,7 @@ fn a_scanned_subdirectory_inherits_the_ignore_rules_of_its_parents() {
     assert_eq!(scanned_items(&result), ["req:nested#1"]);
 }
 
-fn with_metadata_dependencies_and_hidden_content(name: &str) -> Project {
+fn with_metadata_dependencies_and_hidden_content(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     for (path, identifier) in [
         (".git/internal.md", "metadata"),
@@ -1093,7 +1380,7 @@ fn an_explicit_file_inside_a_dependency_directory_is_scanned() {
     assert_eq!(scanned_items(&result), ["req:dependency#1"]);
 }
 
-fn with_local_and_global_excludes(name: &str) -> Project {
+fn with_local_and_global_excludes(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, "repository/.git/info/exclude", "local.md\n");
     write_project_file(&project, "configuration/git/ignore", "global.md\n");
@@ -1125,7 +1412,7 @@ fn a_configured_excludes_file_replaces_the_default_global_excludes() {
     let project = with_local_and_global_excludes("configured-ignore");
     write_project_file(&project, "configuration/custom-ignore", "keep.md\n");
     let ignore_path = project
-        .0
+        .path()
         .join("configuration/custom-ignore")
         .to_string_lossy()
         .replace('\\', "/");
@@ -1142,7 +1429,7 @@ fn a_configured_excludes_file_replaces_the_default_global_excludes() {
     assert_eq!(scanned_items(&result), ["req:global#1"]);
 }
 
-fn with_ignored_spec_and_code_files(name: &str) -> Project {
+fn with_ignored_spec_and_code_files(name: &str) -> TempDirectory {
     let project = with_project(name, &[]);
     write_project_file(&project, "repository/.gitignore", "*.md\n");
     write_project_file(&project, "repository/.ignore", "*.ts\n");

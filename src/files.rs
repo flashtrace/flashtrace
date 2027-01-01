@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use ignore::WalkBuilder;
 
 use crate::errors::UsageError;
-use crate::languages::CODE_EXT;
+use crate::languages::grammar_of_file_with_extension;
 use crate::parse_spec::SPEC_EXT;
 use crate::paths::{absolute_normalized, extension_of};
 
@@ -57,7 +57,7 @@ pub fn collect_files(dirs: &[String]) -> Result<Vec<String>, UsageError> {
         .into_iter()
         .filter(|file| {
             let ext = extension_of(file);
-            SPEC_EXT.contains(&ext.as_str()) || CODE_EXT.contains(&ext.as_str())
+            SPEC_EXT.contains(&ext.as_str()) || grammar_of_file_with_extension(file, &ext).is_some()
         })
         .collect();
     // code-point order, locale-independent

@@ -76,7 +76,7 @@ To use flashtrace in your project,
 
 - run `npm install flashtrace -D` to add it as a dev dependency (a prebuilt native binary; `npx flashtrace` runs the tracing),
 - or `cargo install flashtrace` to build it from the published crate,
-- or download the binary for your platform from the [releases](https://github.com/flashtrace/flashtrace/releases).
+- or download the binary for your platform from the [releases](https://github.com/flashtrace/flashtrace/releases) ([verify it](docs/USAGE.md#verifying-a-download)).
 
 Read our [Usage Guide](docs/USAGE.md) for more details.
 
