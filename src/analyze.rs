@@ -10,7 +10,7 @@
  * `OrderedMap` or an order-preserving Vec, so the reports are deterministic.
  */
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::defects::{
     Defect, Problem, cyclic_forwarding, duplicate_forwarding, duplicate_id, orphaned_cover,
@@ -468,72 +468,65 @@ fn check_item_references(
     items[index].defects.extend(defects);
 }
 
-// deep coverage: all needs exist and are themselves deep-covered
-// (cycle-safe); a forwarded ID follows its target instead of its own needs. A
-// need may be a wildcard: it is deep-covered when at least one matching item
-// is deep-covered.
+// deep coverage: all needs exist and are themselves deep-covered; a forwarded
+// ID follows its target instead of its own needs. A need may be a wildcard: it
+// is deep-covered when at least one matching item is deep-covered.
+// Every item starts out as deep-covered and loses that only for a reason,
+// which then spreads to whatever depends on it. So a cycle without a gap stays
+// deep-covered, and the verdicts do not depend on the order of definition.
 fn mark_deep_coverage(
     items: &mut [Item],
     resolver: &Resolver,
     forward_targets: &OrderedMap<(String, usize)>,
 ) {
-    fn deep(
-        id: &str,
-        memo: &mut HashMap<String, bool>,
-        items: &[Item],
-        resolver: &Resolver,
-        forward_targets: &OrderedMap<(String, usize)>,
-    ) -> bool {
-        if let Some(&known) = memo.get(id) {
-            return known;
+    let mut forwarded_from: HashMap<String, Vec<usize>> = HashMap::new();
+    for (source, (forward_target, _)) in forward_targets.iter() {
+        forwarded_from
+            .entry(canonical_id(forward_target))
+            .or_default()
+            .extend(resolver.group(source).into_iter().flatten());
+    }
+    for item in items.iter_mut() {
+        item.deep_covered = true;
+    }
+    // first in, first out and each item queued at most once: an item whose
+    // wildcard need loses many matches is then checked again after a batch of
+    // them, not after every single one
+    let mut pending: VecDeque<usize> = (0..items.len()).collect();
+    let mut is_queued = vec![true; items.len()];
+    while let Some(index) = pending.pop_front() {
+        is_queued[index] = false;
+        let item = &items[index];
+        if !item.deep_covered {
+            continue;
         }
-        memo.insert(id.to_string(), true); // cycle guard
-        let Some(group) = resolver.group(id) else {
-            memo.insert(id.to_string(), false);
-            return false;
+        // items sharing an ID share the verdict, so the first one speaks for all
+        let is_deep = |id: &str| {
+            resolver
+                .group(id)
+                .is_some_and(|group| items[group[0]].deep_covered)
         };
-        let ok = match forward_targets.get(id) {
-            Some((forward_target, _)) => deep(
-                &canonical_id(forward_target),
-                memo,
-                items,
-                resolver,
-                forward_targets,
-            ),
-            None => {
-                let mut ok = true;
-                for &item_index in group {
-                    for need in &items[item_index].needs {
-                        if !need_deep(need, memo, items, resolver, forward_targets) {
-                            ok = false;
-                        }
-                    }
-                }
-                ok
+        let still_deep = match forward_targets.get(&item.canonical_id) {
+            Some((forward_target, _)) => is_deep(&canonical_id(forward_target)),
+            None => item
+                .needs
+                .iter()
+                .all(|need| resolver.matches_of(need).into_iter().any(|id| is_deep(id))),
+        };
+        if still_deep {
+            continue;
+        }
+        let wanting = resolver.wanted_by.get(&index);
+        let forwarding = forwarded_from.get(&item.canonical_id);
+        for &dependent in wanting.into_iter().chain(forwarding).flatten() {
+            if !is_queued[dependent] {
+                is_queued[dependent] = true;
+                pending.push_back(dependent);
             }
-        };
-        memo.insert(id.to_string(), ok);
-        ok
-    }
-
-    fn need_deep(
-        need: &str,
-        memo: &mut HashMap<String, bool>,
-        items: &[Item],
-        resolver: &Resolver,
-        forward_targets: &OrderedMap<(String, usize)>,
-    ) -> bool {
-        let matches: Vec<String> = resolver.matches_of(need).into_iter().cloned().collect();
-        matches
-            .iter()
-            .any(|id| deep(id, memo, items, resolver, forward_targets))
-    }
-
-    let mut memo: HashMap<String, bool> = HashMap::new();
-    for index in 0..items.len() {
-        let canonical = items[index].canonical_id.clone();
-        let covered = deep(&canonical, &mut memo, items, resolver, forward_targets);
-        items[index].deep_covered = covered;
+        }
+        for &member in resolver.group(&item.canonical_id).unwrap() {
+            items[member].deep_covered = false;
+        }
     }
 }
 
@@ -1367,6 +1360,171 @@ mod tests {
         for item in &items {
             assert!(item.defects.is_empty());
             assert!(item.deep_covered);
+        }
+    }
+
+    #[test]
+    fn a_gap_in_a_needs_cycle_breaks_deep_coverage_when_the_defective_item_comes_first() {
+        // given
+        let md = [
+            "`req:a#1`",
+            "",
+            "Needs: req:b#1, impl:missing#1",
+            "",
+            "`req:b#1`",
+            "",
+            "Needs: req:a#1",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        assert!(!by_id(&items, "req:a#1").deep_covered);
+        assert_eq!(status_of(by_id(&items, "req:b#1")), "shallow-covered");
+    }
+
+    #[test]
+    fn a_gap_in_a_needs_cycle_breaks_deep_coverage_when_the_defective_item_comes_last() {
+        // given
+        let md = [
+            "`req:b#1`",
+            "",
+            "Needs: req:a#1",
+            "",
+            "`req:a#1`",
+            "",
+            "Needs: req:b#1, impl:missing#1",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        assert!(!by_id(&items, "req:a#1").deep_covered);
+        assert_eq!(status_of(by_id(&items, "req:b#1")), "shallow-covered");
+    }
+
+    #[test]
+    fn a_gap_reaches_every_member_of_a_longer_needs_cycle_and_the_items_depending_on_it() {
+        // given
+        let md = [
+            "`req:a#1`",
+            "",
+            "Needs: req:b#1, impl:missing#1",
+            "",
+            "`req:b#1`",
+            "",
+            "Needs: req:c#1",
+            "",
+            "`req:c#1`",
+            "",
+            "Needs: req:a#1",
+            "",
+            "`req:outside#1`",
+            "",
+            "Needs: req:b#1",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        for item in &items {
+            assert!(!item.deep_covered, "{}", item.id);
+        }
+    }
+
+    #[test]
+    fn an_item_depending_on_a_needs_cycle_without_a_gap_is_deep_covered() {
+        // given
+        let md = [
+            "`req:outside#1`",
+            "",
+            "Needs: req:a#1",
+            "",
+            "`req:a#1`",
+            "",
+            "Needs: req:b#1",
+            "",
+            "`req:b#1`",
+            "",
+            "Needs: req:a#1",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        for item in &items {
+            assert!(item.deep_covered, "{}", item.id);
+        }
+    }
+
+    #[test]
+    fn a_gap_reaches_a_needs_cycle_that_closes_through_a_forwarding() {
+        // given
+        let md = [
+            "`req:a#1`",
+            "",
+            "Needs: req:b#1, impl:missing#1",
+            "",
+            "`req:b#1`",
+            "",
+            "[req:b#1 --> req:a#1]",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        assert_eq!(status_of(by_id(&items, "req:b#1")), "shallow-covered");
+    }
+
+    #[test]
+    fn a_wildcard_need_in_a_cycle_with_a_gap_stays_deep_covered_through_another_match() {
+        // given
+        let md = [
+            "`req:a#1.0`",
+            "",
+            "Needs: req:b#1, impl:missing#1",
+            "",
+            "`req:b#1`",
+            "",
+            "Needs: req:a#1.x",
+            "",
+            "`req:a#1.1`",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        assert!(!by_id(&items, "req:a#1.0").deep_covered);
+        assert!(by_id(&items, "req:b#1").deep_covered);
+    }
+
+    #[test]
+    fn a_gap_in_one_duplicate_breaks_deep_coverage_of_all_and_of_the_items_needing_them() {
+        // given
+        let md = [
+            "`req:outside#1`",
+            "",
+            "Needs: req:a#1",
+            "",
+            "`req:a#1`",
+            "",
+            "`req:a#1.0`",
+            "",
+            "Needs: impl:missing#1",
+        ];
+
+        // when
+        let items = run(&md, &[]);
+
+        // then
+        for item in &items {
+            assert!(!item.deep_covered, "{}", item.id);
         }
     }
 
